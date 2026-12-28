@@ -164,6 +164,9 @@ button.pill{border-color:var(--c)}
 .heard{list-style:none;padding:0;display:grid;gap:8px;margin-top:8px}
 .heard li{display:grid;grid-template-columns:auto 1fr;gap:0 12px;color:var(--ink);line-height:1.3}
 .heard b{font:400 18px/1.3 var(--logo);color:var(--sun);grid-row:span 2} .heard a{color:inherit;font-weight:800} .heard span{font-size:14px;color:var(--mut)}
+.acc a{color:inherit}
+.acc{background:var(--well);border-radius:16px;padding:14px;margin-bottom:12px} .gbtn{min-height:44px;margin-top:12px} .acc .small:not(:empty){margin-top:8px}
+#hL .quit{margin-top:16px}
 #hL .say{color:var(--sun);margin-bottom:6px}
 .past{border-bottom:1px solid var(--line);margin:0;padding:8px 0} .past summary small{display:block;font-weight:500;font-size:14px;color:var(--mut);padding-left:18px} .past .res{margin-top:8px}
 /* ordinador i tele: la cançó i els botons a l'esquerra, les cartes a la dreta */
@@ -658,6 +661,7 @@ const SONGS = RAW.trim().split('\n').map(l => { const [a, t, y, d] = l.split('|'
 const args = new URLSearchParams(location.search);
 const BROKER = args.get('broker') || 'wss://broker.emqx.io:8084/mqtt';
 const OWN = args.get('srv') || (args.get('broker') ? '' : 'wss://temacle.ferro-app.workers.dev/s/');
+const GOOGLE = '336732981606-5vves9run9hjg83dt7n1foteeuhn8m9t.apps.googleusercontent.com'; // identificador de client de Google; buit: no surt l'opció d'entrar-hi
 const VERSION = 5; // si dos mòbils tenen versions diferents, el que va endarrerit es recarrega
 const COINS = 2, MAX_COINS = 5, CARD_PRICE = 3, STEAL_SECS = 15; // monedes en començar, màxim, preu d'una carta i segons que té cada equip per robar
 const GOAL = 10, LETTERS = 'BCDFGHJKLMNPRSTVXZ';
@@ -1295,7 +1299,7 @@ function renderGame() {
    Cada mòbil es desa les partides acabades. No surten d'aquí. */
 const record = () => ({ id: G.mid, d: Date.now(), us: myTeam(), win: G.winners, log: G.log,
   teams: G.teams.map((T, i) => ({ i, n: G.players.filter(p => p.t === i).map(p => p.n), c: T.tl.length })).filter(T => T.n.length) });
-function saveGame() { const h = store.get('hist') || []; if (h.some(x => x.id === G.mid) || !G.log.length) return; h.unshift(record()); store.set('hist', h.slice(0, 100)); }
+function saveGame() { const h = store.get('hist') || []; if (h.some(x => x.id === G.mid) || !G.log.length) return; h.unshift(record()); store.set('hist', h.slice(0, 200)); sync(); }
 const songOf = d => SONGS.find(s => s.d === String(d));
 function summary(R) {
   const out = [], line = (label, txt) => { const p = el('p', 'fact'); p.append(el('span', '', label), el('b', '', txt)); out.push(p); };
@@ -1313,19 +1317,71 @@ function summary(R) {
   R.log.forEach(l => { const s = songOf(l[0]); if (!s) return; const li = el('li'), a = el('a', '', s.t); a.href = 'https://www.deezer.com/track/' + s.d; a.target = '_blank'; a.rel = 'noopener'; li.append(el('b', '', s.y), a, el('span', '', s.a)); ul.append(li); });
   out.push(D); return out;
 }
-function paintHistBtn() { const n = (store.get('hist') || []).length; $('goHist').hidden = !n; $('goHist').textContent = `Partides jugades (${n})`; }
+/* Compte de Google, opcional: el mateix historial a tots els aparells. Mana el que diu el servidor un cop ajuntat amb el d'aquí. */
+const account = () => GOOGLE ? store.get('compte') : null;
+async function ask(what, body) {
+  const a = account(), r = await fetch(OWN.replace(/^ws/, 'http').replace(/s\/$/, 'compte/') + what, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(a ? { Authorization: 'Bearer ' + a.t } : {}) }, body: JSON.stringify(body || {}) });
+  if (r.status === 401 && a) store.del('compte'); // la sessió ha caducat
+  if (!r.ok) throw new Error(r.status); return r.json();
+}
+let syncing = null;
+function sync() {
+  if (!account()) return Promise.resolve(false);
+  return syncing = (syncing || Promise.resolve()).then(async () => {
+    const sent = store.get('hist') || [], { games } = await ask('partides', { games: sent }), had = new Set(sent.map(R => R.id));
+    store.set('hist', [...(store.get('hist') || []).filter(R => !had.has(R.id)), ...games]); // si mentrestant s'ha acabat una partida, es conserva
+    paintHistBtn(); return true;
+  }).catch(() => { paintHistBtn(); return false; });
+}
+async function signedIn(res) {
+  $('hMsg').textContent = 'Entrant…';
+  try {
+    const { token } = await ask('entra', { credential: res.credential });
+    let n = ''; try { n = JSON.parse(new TextDecoder().decode(unb64(res.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))).given_name || ''; } catch (e) {}
+    store.set('compte', { t: token, n }); const ok = await sync(); openHist(); if (!ok) $('hMsg').textContent = 'Has entrat, però encara no s\'han pogut pujar les partides. Es tornarà a provar sol.';
+  } catch (e) { $('hMsg').textContent = 'No s\'ha pogut entrar. Torna-ho a provar.'; }
+}
+function googleButton(box) {
+  const draw = () => { if (!box.isConnected) return; google.accounts.id.initialize({ client_id: GOOGLE, callback: signedIn }); google.accounts.id.renderButton(box, { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: 'ca' }); };
+  if (window.google && google.accounts) { draw(); return; }
+  const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = draw; s.onerror = () => { $('hMsg').textContent = 'No s\'ha pogut carregar Google. Comprova la connexió.'; }; document.head.append(s);
+}
+function twice(label, sure, on) { let armed = false; const b = el('button', 'quit', label); b.onclick = () => { if (!armed) { armed = true; b.textContent = sure; return; } on(b); }; return b; }
+function paintHistBtn() {
+  const n = (store.get('hist') || []).length; $('goHist').hidden = !n && !GOOGLE;
+  $('goHist').textContent = n || account() ? `Partides jugades (${n})` : 'Entra amb Google per guardar les partides';
+}
 function openHist() {
-  const h = store.get('hist') || [], l = $('hL'); l.textContent = ''; $('hist').hidden = !h.length; if (!h.length) { paintHistBtn(); return; }
+  const h = store.get('hist') || [], l = $('hL'), a = account(); l.textContent = ''; $('hist').hidden = !h.length && !GOOGLE; paintHistBtn(); if ($('hist').hidden) return;
   const mine = h.filter(R => R.us >= 0), won = mine.filter(R => R.win.includes(R.us)).length;
   if (mine.length) l.append(el('p', 'say', `${won} de ${mine.length} guanyades`));
+  if (GOOGLE) {
+    const box = el('div', 'acc'); l.append(box);
+    if (a) box.append(el('p', '', (a.n ? `Hola, ${a.n}! ` : '') + 'Les partides es guarden al teu compte i les veuràs a tots els aparells on entris.'));
+    else {
+      const g = el('div', 'gbtn'), p = el('p', '', 'Entra amb Google i tindràs les mateixes partides a tots els teus aparells. No cal per jugar. '), k = el('a', '', 'Què es guarda'); k.href = 'privadesa.html'; k.target = '_blank'; p.append(k);
+      box.append(p, g); googleButton(g);
+    }
+    const m = el('p', 'small'); m.id = 'hMsg'; m.setAttribute('role', 'status'); box.append(m);
+  }
+  if (!h.length) l.append(el('p', 'sub', 'Encara no hi ha cap partida acabada.'));
   h.forEach(R => {
     const d = el('details', 'past'), s = el('summary'), when = new Date(R.d);
     s.append(el('span', '', when.toLocaleDateString('ca', { day: 'numeric', month: 'long', year: 'numeric' })), el('small', '', (R.us >= 0 && R.win.includes(R.us) ? '🏆 ' : '') + (R.win.length > 1 ? 'Empat: ' : 'Guanya l\'') + R.win.map(i => 'Equip ' + TEAMS[i][0]).join(' i ')));
     d.append(s); d.addEventListener('toggle', () => { if (d.open && d.children.length === 1) d.append(...summary(R)); }); l.append(d);
   });
-  let sure = false; const b = el('button', 'quit', 'Esborra l\'historial'); b.onclick = () => { if (!sure) { sure = true; b.textContent = 'Segur? No es pot desfer'; return; } store.del('hist'); openHist(); }; l.append(b);
+  const fail = b => { b.textContent = 'No s\'ha pogut fer. Comprova la connexió'; };
+  if (h.length) l.append(twice('Esborra l\'historial', a ? 'Segur? S\'esborrarà a tots els aparells' : 'Segur? No es pot desfer', async b => {
+    if (a) try { await ask('buida'); } catch (e) { fail(b); return; }
+    store.del('hist'); openHist(); }));
+  if (!a) return;
+  const out = el('button', 'quit', 'Surt del compte'); l.append(out);
+  out.onclick = async () => { // en sortir, les partides queden al compte i no en aquest aparell
+    if (!await sync()) { if (account()) fail(out); else openHist(); return; }
+    await ask('surt').catch(() => {}); store.del('compte'); store.del('hist'); openHist(); };
+  l.append(twice('Esborra el compte', 'Segur? S\'esborraran totes les partides', async b => { try { await ask('esborra'); } catch (e) { fail(b); return; } store.del('compte'); store.del('hist'); openHist(); }));
 }
-$('goHist').onclick = () => { openHist(); $('hShut').focus(); };
+$('goHist').onclick = () => { openHist(); $('hShut').focus(); if (account()) sync().then(ok => { if (ok && !$('hist').hidden && !document.querySelector('#hL details[open]')) openHist(); }); };
 $('hShut').onclick = () => { $('hist').hidden = true; };
 $('hist').onclick = e => { if (e.target === $('hist')) $('hShut').click(); };
 
@@ -1425,6 +1481,7 @@ setHome('menu'); readHash();
 addEventListener('hashchange', () => { if (!sess) readHash(); });
 demo();
 $('goCards').onclick = () => openPrinted(null);
+sync();
 const cardQ = new URLSearchParams(location.search).get('c');
 if (cardQ !== null) { const id = cardId(cardQ); openPrinted(id); if (!id) cardSay('Aquesta carta no és vàlida', 'Prova d\'escanejar-la una altra vegada.'); }
 // reprèn la partida si s'ha recarregat la pàgina (si ve d'una carta impresa, no)
