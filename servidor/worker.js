@@ -46,19 +46,21 @@ const okGame = g => g && typeof g === 'object' && /^[a-z0-9]{1,16}$/.test(g.id) 
 /* ====== Motor del mode sol ======
    Aquest bloc és idèntic a index.html i a servidor/worker.js: sense compte, la partida es juga al mòbil; amb compte, la porta el servidor.
    deck: [[id de Deezer, any], …]. g.ph: guess (sona una cançó), reveal (es veu el resultat) o over (3 errors, o no queden cançons). */
-const SOLO = { errs: 3, secs: 60, grace: 15, skips: 8 }; // grace: segons de marge perquè la cançó es carregui
+const SOLO = { errs: 3, secs: 60, grace: 15, skips: 8, hint: .5 }; // grace: segons de marge perquè la cançó es carregui
 const soloDay = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
 function soloHash(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); h = Math.imul(h ^ h >>> 16, 2246822507); return (h ^ h >>> 13) >>> 0; }
 const soloDeck = (songs, seed) => songs.map(([d, y]) => [soloHash(seed + ':' + d), d, y]).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1)).map(x => [x[1], x[2]]); // la mateixa llavor dona el mateix ordre a tothom
 const soloNew = (deck, mode, day, id) => ({ id, mode, day, n: 0, k: 1, tl: [deck[0]], hits: 0, errs: 0, skips: 0, ms: 0, h: '', ph: 'reveal', cur: null, at: 0, last: null });
+const soloCanHint = g => g.ph === 'guess' && !g.hint && g.errs + SOLO.hint < SOLO.errs; // una per cançó, i mai si acabaria la partida
 const soloLate = (g, now) => g.ph === 'guess' && now - g.at > (SOLO.secs + SOLO.grace) * 1000;
 function soloStep(g, deck, what, b, now) { // b.n: la cançó a què es refereix l'acció, perquè repetir-la no compti dos cops
   if (what === 'seguent' && g.ph === 'reveal' && b.n === g.n) { g.cur = deck[g.k++]; g.n++; g.at = now; g.ph = 'guess'; }
-  else if (what === 'salta' && g.ph === 'guess' && b.d === g.cur[0] && g.skips < SOLO.skips && g.k < deck.length) { g.skips++; g.cur = deck[g.k++]; g.at = now; } // sense àudio: se'n posa una altra
+  else if (what === 'salta' && g.ph === 'guess' && b.d === g.cur[0] && g.skips < SOLO.skips && g.k < deck.length) { g.skips++; if (g.hint) { g.errs -= SOLO.hint; g.hint = 0; } g.cur = deck[g.k++]; g.at = now; } // sense àudio: se'n posa una altra
+  else if (what === 'pista' && g.ph === 'guess' && b.n === g.n && soloCanHint(g) && !soloLate(g, now)) { g.hint = Math.floor(g.cur[1] / 10) * 10; g.errs += SOLO.hint; } // la dècada, a canvi de mig error
   else if (what === 'juga' && g.ph === 'guess' && b.n === g.n) {
     const y = g.cur[1], n = g.tl.length, s = !soloLate(g, now) && Number.isInteger(b.s) && b.s >= 0 && b.s <= n ? b.s : null;
     const ok = s != null && (s === 0 || g.tl[s - 1][1] <= y) && (s === n || y <= g.tl[s][1]), at = ok ? s : g.tl.filter(c => c[1] < y).length;
-    g.ms += Math.max(0, Math.min(now - g.at, SOLO.secs * 1000)); g.last = { c: g.cur, s, ok, at }; g.h += ok ? '1' : '0';
+    g.ms += Math.max(0, Math.min(now - g.at, SOLO.secs * 1000)); g.last = { c: g.cur, s, ok, at }; g.h += ok ? g.hint ? '2' : '1' : '0'; g.hint = 0; // 2: encertada amb pista
     if (ok) { g.tl.splice(s, 0, g.cur); g.hits++; } else g.errs++;
     g.cur = null; g.ph = g.errs >= SOLO.errs || g.k >= deck.length ? 'over' : 'reveal';
   } else return false;
@@ -103,7 +105,7 @@ export class Compte extends DurableObject {
     if (what === 'comenca') {
       if (mode === 'dia') { const done = await S.get('dia:' + today); if (done) return { p: prof(), dia: done }; }
       if (g && g.ph !== 'over' && !(mode === 'dia' ? g.day !== today : b.nova)) { deck = await S.get('d:' + mode); if (soloLate(g, now)) soloStep(g, deck, 'juga', { n: g.n, s: null }, now); }
-      else { deck = soloDeck(songs, mode === 'dia' ? 'dia:' + today : hex(crypto.getRandomValues(new Uint8Array(8)))); g = soloNew(deck, mode, today, hex(crypto.getRandomValues(new Uint8Array(6)))); soloStep(g, deck, 'seguent', { n: 0 }, now); await S.put('d:' + mode, deck); }
+      else { deck = soloDeck(mode === 'dia' ? songs.filter(x => !x[2] || x[2] < today) : songs, mode === 'dia' ? 'dia:' + today : hex(crypto.getRandomValues(new Uint8Array(8)))); g = soloNew(deck, mode, today, hex(crypto.getRandomValues(new Uint8Array(6)))); soloStep(g, deck, 'seguent', { n: 0 }, now); await S.put('d:' + mode, deck); }
     } else {
       if (!g || g.id !== b.id) return { error: 'partida' };
       deck = await S.get('d:' + mode); if (!soloStep(g, deck, what, b, now)) return { p: prof(), g: soloView(g, now) }; // ja estava feta: es torna el mateix resultat
@@ -154,7 +156,30 @@ export class Ranking extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS jug (id TEXT PRIMARY KEY, alias TEXT, clau TEXT UNIQUE, xp INTEGER, best INTEGER)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS per_xp ON jug (xp DESC)'); this.sql.exec('CREATE INDEX IF NOT EXISTS per_best ON jug (best DESC, xp DESC)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS dia (dia TEXT, id TEXT, hits INTEGER, ms INTEGER, PRIMARY KEY (dia, id))');
+    // propostes de cançons: st és p (pendent), si o no. extra: les aprovades, en ordre d'aprovació; no se n'esborra cap (off), perquè el joc les coneix per la posició
+    this.sql.exec('CREATE TABLE IF NOT EXISTS prop (id TEXT PRIMARY KEY, a TEXT, t TEXT, y INTEGER, at INTEGER, st TEXT)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS extra (n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE, a TEXT, t TEXT, y INTEGER, dia TEXT, off INTEGER)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS lim (k TEXT PRIMARY KEY, dia TEXT, n INTEGER)'); this.sql.exec('CREATE TABLE IF NOT EXISTS conf (k TEXT PRIMARY KEY, v TEXT)');
   }
+  extres() { return this.sql.exec('SELECT * FROM extra ORDER BY n').toArray().map(x => [x.id, x.a, x.t, x.y, x.dia, x.off]); }
+  pendents() { return this.sql.exec("SELECT COUNT(*) AS n FROM prop WHERE st = 'p'").one().n; }
+  proposa(who, d, a, t, y) {
+    const today = soloDay(Date.now()); this.sql.exec('DELETE FROM lim WHERE dia <> ?', today);
+    const old = this.sql.exec('SELECT st FROM prop WHERE id = ?', d).toArray()[0]; if (old) return { error: old.st === 'si' ? 'hi es' : 'ja' };
+    if (this.pendents() >= 300) return { error: 'ple' };
+    const n = (this.sql.exec('SELECT n FROM lim WHERE k = ?', who).toArray()[0] || { n: 0 }).n; if (n >= 30) return { error: 'massa' };
+    this.sql.exec('INSERT OR REPLACE INTO lim VALUES (?, ?, ?)', who, today, n + 1); this.sql.exec("INSERT INTO prop VALUES (?, ?, ?, ?, ?, 'p')", d, a, t, y, Date.now()); return { ok: 1 };
+  }
+  admin(id, claim) { // qui aprova les cançons: el primer que hi entra amb l'enllaç secret
+    const v = (this.sql.exec("SELECT v FROM conf WHERE k = 'admin'").toArray()[0] || {}).v; if (!v && claim) { this.sql.exec("INSERT INTO conf VALUES ('admin', ?)", id); return true; } return v === id;
+  }
+  propostes() { return { pend: this.sql.exec("SELECT id, a, t, y FROM prop WHERE st = 'p' ORDER BY at").toArray(), extres: this.extres() }; }
+  resol(d, ok, a, t, y) {
+    if (!this.sql.exec("SELECT 1 FROM prop WHERE id = ? AND st = 'p'", d).toArray().length) return;
+    this.sql.exec('UPDATE prop SET st = ? WHERE id = ?', ok ? 'si' : 'no', d);
+    if (ok) this.sql.exec('INSERT OR IGNORE INTO extra (id, a, t, y, dia, off) VALUES (?, ?, ?, ?, ?, 0)', d, a, t, y, soloDay(Date.now()));
+  }
+  treu(d, off) { this.sql.exec('UPDATE extra SET off = ? WHERE id = ?', off ? 1 : 0, d); }
   posa(id, alias, key, xp, best, day) { // false: l'àlies ja és d'algú altre
     if (this.sql.exec('SELECT 1 FROM jug WHERE clau = ? AND id <> ?', key, id).toArray().length) return false;
     this.sql.exec('INSERT INTO jug VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET alias = excluded.alias, clau = excluded.clau, xp = excluded.xp, best = excluded.best', id, alias, key, xp, best);
@@ -168,12 +193,14 @@ export class Ranking extends DurableObject {
       xp: top('SELECT id, alias, xp AS v FROM jug WHERE xp > 0 ORDER BY xp DESC LIMIT 2000'), rec: top('SELECT id, alias, best AS v FROM jug WHERE best > 0 ORDER BY best DESC, xp DESC LIMIT 2000') };
   }
 }
+const rank = env => env.RANKING.get(env.RANKING.idFromName('global'));
 let songs = null, songsUntil = 0;
 async function songList(env) { // la llista de cançons surt de la mateixa web, i així sempre és la bona
   if (songs && Date.now() < songsUntil) return songs;
   try {
     const t = await (await fetch(env.WEB || 'https://temacle.github.io/')).text(), l = t.split('const RAW = `')[1].split('`')[0].trim().split('\n').map(x => x.split('|')).filter(x => /^\d+$/.test(x[3]) && /^\d{4}$/.test(x[2])).map(x => [x[3], +x[2]]);
-    if (l.length < 100) throw new Error('llista'); songs = l; songsUntil = Date.now() + 600e3;
+    if (l.length < 100) throw new Error('llista');
+    const have = new Set(l.map(x => x[0])); for (const x of await rank(env).extres()) if (!x[5] && !have.has(x[0])) l.push([x[0], x[3], x[4]]); songs = l; songsUntil = Date.now() + 600e3;
   } catch (e) { if (!songs) throw e; }
   return songs;
 }
@@ -184,6 +211,13 @@ async function googleKeys(env, fresh) {
   const r = await fetch(env.JWKS || 'https://www.googleapis.com/oauth2/v3/certs'); if (!r.ok) throw new Error('claus');
   keys = (await r.json()).keys; keysUntil = Date.now() + 1000 * (+(/max-age=(\d+)/.exec(r.headers.get('cache-control') || '') || [])[1] || 3600);
   return keys;
+}
+const clean = t => String(t || '').replace(/[|`\s]+/g, ' ').trim().slice(0, 90), okYear = y => Number.isInteger(y) && y >= 1900 && y <= +soloDay(Date.now()).slice(0, 4);
+async function propose(req, env, b) { // el títol i l'artista surten de Deezer, no del que escriu la gent
+  const d = String(b.d || ''); if (!/^\d{1,14}$/.test(d) || !okYear(b.y)) return { error: 'format' };
+  if ((await songList(env)).some(x => x[0] === d)) return { error: 'hi es' };
+  const t = await (await fetch((env.DEEZER || 'https://api.deezer.com') + '/track/' + d)).json(); if (!t || !t.title || !t.artist) return { error: 'deezer' };
+  return rank(env).proposa((await hash(soloDay(Date.now()) + (req.headers.get('CF-Connecting-IP') || ''))).slice(0, 24), d, clean(t.artist.name), clean(t.title), b.y);
 }
 const unb64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function googleUser(jwt, env) { // comprova la signatura, el destinatari, l'emissor i la caducitat; retorna l'identificador del compte
@@ -208,12 +242,22 @@ async function account(req, env, what) {
     const id = env.COMPTE.idFromName('google:' + sub); return say({ token: id + '.' + await env.COMPTE.get(id).open() });
   }
   if (what === 'llista' && !req.headers.get('Authorization')) return say(await env.RANKING.get(env.RANKING.idFromName('global')).llista(''));
+  if (what === 'extres') return say({ extres: await rank(env).extres() });
+  if (what === 'proposa') try { return say(await propose(req, env, b)); } catch (e) { return say({ error: 'deezer' }, 503); }
   const m = /^Bearer ([0-9a-f]{64})\.([0-9a-f]{64})$/.exec(req.headers.get('Authorization') || ''); if (!m) return say({ error: 'sessió' }, 401);
   let id; try { id = env.COMPTE.idFromString(m[1]); } catch (e) { return say({ error: 'sessió' }, 401); }
   if (what === 'llista') { const ok = await env.COMPTE.get(id).solo(m[2], 'perfil', {}); return ok ? say(await env.RANKING.get(env.RANKING.idFromName('global')).llista(m[1])) : say({ error: 'sessió' }, 401); }
-  if (['perfil', 'insignies', 'alies', 'comenca', 'juga', 'seguent', 'salta'].includes(what)) {
+  if (['perfil', 'insignies', 'alies', 'comenca', 'juga', 'pista', 'seguent', 'salta'].includes(what)) {
     let l = null; if (what === 'comenca') try { l = await songList(env); } catch (e) { return say({ error: 'cançons' }, 503); }
-    const o = await env.COMPTE.get(id).solo(m[2], what, b, l); return o ? say(o) : say({ error: 'sessió' }, 401);
+    const o = await env.COMPTE.get(id).solo(m[2], what, b, l); if (o && what === 'perfil' && await rank(env).admin(m[1])) o.adm = await rank(env).pendents(); return o ? say(o) : say({ error: 'sessió' }, 401);
+  }
+  if (['admin', 'propostes', 'resol', 'treu'].includes(what)) {
+    if (!await env.COMPTE.get(id).solo(m[2], 'perfil', {})) return say({ error: 'sessió' }, 401);
+    const R = rank(env), key = what === 'admin' && !!env.ADMIN_HASH && await hash(String(b.codi || '')) === env.ADMIN_HASH;
+    if (!await R.admin(m[1], key)) return say({ error: 'permís' }, 403);
+    if (what === 'resol') { const a = clean(b.a), t = clean(b.t); if (b.ok && (!a || !t || !okYear(b.y))) return say({ error: 'format' }, 400); await R.resol(String(b.d), !!b.ok, a, t, b.y); songs = null; }
+    if (what === 'treu') { await R.treu(String(b.d), !!b.off); songs = null; }
+    return say(await R.propostes());
   }
   const games = await env.COMPTE.get(id).run(m[2], what, b.games);
   return games ? say({ games }) : say({ error: 'sessió' }, 401);
@@ -221,7 +265,7 @@ async function account(req, env, what) {
 
 export default {
   async fetch(req, env) {
-    const c = /^\/compte\/(entra|partides|buida|surt|esborra|perfil|insignies|alies|comenca|juga|seguent|salta|llista)$/.exec(new URL(req.url).pathname);
+    const c = /^\/compte\/(entra|partides|buida|surt|esborra|perfil|insignies|alies|comenca|juga|pista|seguent|salta|llista|extres|proposa|admin|propostes|resol|treu)$/.exec(new URL(req.url).pathname);
     if (c) return account(req, env, c[1]);
     const m = /^\/s\/([0-9a-f]{32})$/.exec(new URL(req.url).pathname);
     if (!m) return new Response('Temacle', { status: new URL(req.url).pathname === '/' ? 200 : 404 });

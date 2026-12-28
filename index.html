@@ -8,6 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;800&family=Shrikhand&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#f6b53c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/192.png">
+<link rel="apple-touch-icon" href="icones/180.png">
+<meta name="apple-mobile-web-app-title" content="Temacle">
 <script src="mqtt.min.js"></script>
 <style>
 :root{
@@ -203,6 +207,8 @@ button.pill{border-color:var(--c)}
 /* jugar sol */
 #solo{padding-top:28px;max-width:520px;margin:0 auto} #solo>.say{font-size:44px;color:var(--sun);margin:0} #solo h3{font-size:20px;font-weight:800} #solo .panel .sub{margin:4px 0 14px}
 #solo .xp{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 6px} #solo .xp i{display:block;height:100%;background:var(--sun);border-radius:99px}
+.pr{background:var(--well);border-radius:16px;padding:12px 14px;margin-top:10px} .pr b{display:block;overflow-wrap:anywhere} .pr small{color:var(--mut);display:block} .pr .row{margin-top:10px;flex-wrap:wrap} .pr label{font-size:14px;margin:8px 0 4px;display:block} .pr input{width:100%} .pr input.yr{width:96px}
+.riv{background:var(--well);border-radius:12px;padding:10px 14px;margin:0 0 10px;font-weight:800} .win .rv{margin-top:6px;font-weight:800} #sTip{margin:12px auto 0;display:block} #sTip[hidden]{display:none}
 #solo .panel .quit{margin-top:14px} #sGame{display:flex;flex-direction:column} #sGame .sOut{order:2}
 .sSc span{flex:1;text-align:center;border-radius:12px;padding:5px 2px;background:var(--bg2);border:2px solid var(--line)} .sSc small{display:block;font-size:13px;line-height:1.3;color:var(--mut)}
 #solo .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px}
@@ -261,9 +267,13 @@ button.pill{border-color:var(--c)}
       <div class="links">
       <button class="quit" id="goHist" hidden></button>
       <button class="quit" id="goIns" hidden></button>
+      <button class="quit" id="goProp">Proposa una cançó</button>
+      <button class="quit" id="goAdm" hidden></button>
       <button class="quit" id="goCards">Cartes impreses</button>
+      <button class="quit" id="goApp" hidden>Instal·la l'app</button>
       <span id="tvBox"><button class="quit" id="goTv">Jugar amb la tele</button><button id="tvI" aria-label="Per a què serveix jugar amb la tele?" aria-expanded="false" aria-controls="tvT"><span>i</span></button></span>
       </div>
+      <p class="tvT" id="appT" role="status" hidden>A l'iPhone: toca el botó de compartir del Safari i tria «Afegir a la pantalla d'inici».</p>
       <p class="tvT" id="tvT" role="status" hidden>Obriu Temacle en un ordinador connectat a la tele. S'hi veuen el marcador i les cartes en gran, i la música sona allà. Cadascú juga des del seu mòbil.</p>
     </div>
     <div class="panel" id="form" hidden>
@@ -303,8 +313,8 @@ button.pill{border-color:var(--c)}
 <!-- JUGAR SOL -->
 <section id="solo" hidden>
   <h2 class="say">Juga sol</h2>
-  <p class="sub">Col·loca cada cançó a la teva línia. Al tercer error, s'acaba.</p>
-  <div class="panel" id="sDia"><h3>Repte d'avui</h3><p class="sub" id="sDiaT"></p><button class="btn sun" id="sDiaB"></button></div>
+  <p class="sub">Col·loca cada cançó a la teva línia. Al tercer error, s'acaba. Si dubtes, una pista et diu la dècada i compta com a mig error.</p>
+  <div class="panel" id="sDia"><h3>Repte d'avui</h3><p class="sub" id="sDiaT"></p><div id="sRiv"></div><button class="btn sun" id="sDiaB"></button></div>
   <div class="panel"><h3>Partida lliure</h3><p class="sub" id="sLliT"></p><button class="btn ghost" id="sLliB"></button><button class="quit" id="sNova" hidden>Comença'n una de nova</button></div>
   <div class="panel" id="sNiv"></div>
   <div class="two"><button class="btn ghost" id="sRank">🏆 Classificació</button><button class="btn ghost" id="sIns"></button></div>
@@ -325,6 +335,7 @@ button.pill{border-color:var(--c)}
     <div class="reveal" id="sRev" hidden><div class="y" id="sY"></div><div class="t" id="sT"></div><div id="sA"></div></div>
     <div class="music" id="sMus"><button class="disc" id="sPlay" aria-label="Engega o atura la cançó">▶</button><span class="secs" id="sSecs"></span></div>
     <p class="sub small" id="sHint" role="status"></p>
+    <button class="btn ghost mini" id="sTip" hidden>💡 Pista: la dècada (mig error)</button>
   </div>
   <div class="bar"><div class="in"><button class="btn sun" id="sMain"></button></div></div>
   <div id="sEnd" hidden><button class="btn ghost" id="sEndR">🏆 Classificació</button><button class="quit" id="sEndH">Torna</button></div>
@@ -426,6 +437,22 @@ button.pill{border-color:var(--c)}
   <div class="in">
     <div class="row between" style="flex-wrap:nowrap"><h2 id="iT" style="margin:0"></h2><button class="btn ghost mini" id="iShut">Tanca</button></div>
     <div id="iL"></div>
+  </div>
+</div>
+<div class="sheet" id="prop" role="dialog" aria-modal="true" aria-labelledby="pT" style="--c:var(--sun)" hidden>
+  <div class="in">
+    <div class="row between" style="flex-wrap:nowrap"><h2 id="pT" style="margin:0">Proposa una cançó</h2><button class="btn ghost mini" id="pShut">Tanca</button></div>
+    <p class="sub" style="margin:8px 0 12px">Ha de ser en català. Si s'aprova, entrarà al joc per a tothom.</p>
+    <form class="row" id="pF" style="flex-wrap:nowrap"><input type="text" id="pQ" maxlength="80" placeholder="Títol i artista" aria-label="Títol i artista" autocomplete="off" enterkeyhint="search"><button class="btn sun mini">Busca</button></form>
+    <p class="small" id="pM" role="status" style="margin-top:10px"></p>
+    <div id="pL"></div>
+  </div>
+</div>
+<div class="sheet" id="adm" role="dialog" aria-modal="true" aria-labelledby="aT" style="--c:var(--sun)" hidden>
+  <div class="in">
+    <div class="row between" style="flex-wrap:nowrap"><h2 id="aT" style="margin:0">Propostes</h2><button class="btn ghost mini" id="aShut">Tanca</button></div>
+    <p class="small" id="aM" role="status" style="margin-top:10px"></p>
+    <div id="aL"></div>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -817,8 +844,40 @@ Germà Negre|El pagès de la vall del Bac|2015|3266780961
 Ebri Knight|Foc|2015|107195358
 Obrint Pas|La vida sense tu|2011|10446756
 Gerard Quintana|Caic|2004|2976569371
+Companyia Elèctrica Dharma|Força Dharma!|1985|3238427811
+Duble Buble|Mal de lluna|1986|76535885
+Dagoll Dagom|Som cinc noietes virginals|1986|86248543
+Duble Buble|El teu nom|1988|76536253
+Sangtraït|El senyor de les pedres|1988|3238314701
+Dagoll Dagom|Perquè he plorat|1988|3238498151
+Sau|Només ho faig per tu|1989|3238320541
+Sopa de Cabra|Tot queda igual|1990|78944296
+Els Pets|Com més et coneixo més m'agrada el teu gos|1991|13426189
+Tancat per Defunció|Amor d'estiu|1991|3238319091
+Umpah-Pah|Raons de pes|1991|78944397
+Sangtraït|El guerrer|1991|3238323591
+Umpah-Pah|El boulevard dels xiprers|1992|78944417
+Tomeu Penya|Sirena|1992|11506541
+Dagoll Dagom|Flor de nit|1992|3220276191
+Sangtraït|Les creus vermelles|1993|3238323321
+Lluís Llach|El deixo un pont de mar blava|1993|5868129
+Tomeu Penya|Illes dins un riu|1994|11522555
+Sau|Junts de nou per primer cop|1994|99239874
+Gossos|Rera teu|1994|10987394
+Ja t'ho diré|Així i tot|1995|2957170211
+Gossos|Quan et sentis de marbre|1996|2980127031
+Dr. Calypso|Brigadistes internacionals|1999|1692314
+Adrià Puntí|Sota una col|1999|3223556581
+Antònia Font|Tots es motors|2001|11014643
 `;
 const SONGS = RAW.trim().split('\n').map(l => { const [a, t, y, d] = l.split('|'); return { a, t, y: +y, d }; });
+/* Les cançons que proposa la gent i que s'aproven van darrere de RAW, en l'ordre en què s'han aprovat. Les que es treuen conserven el lloc (off).
+   La partida porta a G.xs les que ha fet servir, per si algun mòbil encara no les té. */
+const RAWN = SONGS.length, rawIds = new Set(SONGS.map(s => s.d));
+function setSong(i, d, a, t, y, u, off) { while (SONGS.length < i) SONGS.push({ a: '', t: '', y: 0, d: '', off: 1 }); SONGS[i] = { a, t, y, d, u, off: off || rawIds.has(d) ? 1 : 0 }; }
+const takeXs = g => { for (const [i, d, a, t, y] of g.xs || []) if (i >= RAWN && i < RAWN + 5000 && (!SONGS[i] || SONGS[i].d !== d)) setSong(i, d, a, t, y, '9999', 0); };
+const setExtras = l => l.forEach((x, k) => setSong(RAWN + k, ...x));
+const inPlay = s => !s.off;
 
 /* ====== Configuració ====== */
 // Servidors de missatges: el nostre (carpeta «servidor») i un de públic (MQTT). Es fan servir tots dos alhora, i si en cau un no es nota.
@@ -826,7 +885,7 @@ const args = new URLSearchParams(location.search);
 const BROKER = args.get('broker') || 'wss://broker.emqx.io:8084/mqtt';
 const OWN = args.get('srv') || (args.get('broker') ? '' : 'wss://temacle.ferro-app.workers.dev/s/');
 const GOOGLE = '336732981606-5vves9run9hjg83dt7n1foteeuhn8m9t.apps.googleusercontent.com'; // identificador de client de Google; buit: no surt l'opció d'entrar-hi
-const VERSION = 9; // si dos mòbils tenen versions diferents, el que va endarrerit es recarrega
+const VERSION = 10; // si dos mòbils tenen versions diferents, el que va endarrerit es recarrega
 const COINS = 2, MAX_COINS = 5, CARD_PRICE = 3, STEAL_SECS = 15; // monedes en començar, màxim, preu d'una carta i segons que té cada equip per robar
 const GOAL = 10, LETTERS = 'BCDFGHJKLMNPRSTVXZ';
 const TEAMS = [['Groc', '#f6b53c', '#7d5200'], ['Rosa', '#ec8fa2', '#a12c4a'], ['Menta', '#7cc4a4', '#1f6b50'], ['Blau', '#7fb2d0', '#1f5b80'], ['Taronja', '#ee7b22', '#9c4207'], ['Lila', '#b79bd0', '#694190']]; // nom, color de fons i color de lletra
@@ -940,7 +999,7 @@ async function connect(q) {
 }
 const send = a => emit('act', { ...a, id: ME }, { qos: 1 });
 const join = () => send({ t: 'join', n: sess.name, tv: !!sess.tv });
-const stamp = () => { G.now = Date.now(); G.n = (G.n || 0) + 1; }; // G.n: per ignorar un estat vell que arribi tard per l'altre servidor
+const stamp = () => { G.xs = G.used.filter(i => i >= RAWN).map(i => { const s = SONGS[i]; return [i, s.d, s.a, s.t, s.y]; }); G.now = Date.now(); G.n = (G.n || 0) + 1; }; // G.n: per ignorar un estat vell que arribi tard per l'altre servidor
 let behind = -1;
 const beats = m => m.ep > G.ep || (m.ep === G.ep && m.host < G.host); // dos relleus alhora: guanya un dels dos, sempre el mateix
 function onMessage(kind, m) {
@@ -961,7 +1020,7 @@ function onMessage(kind, m) {
   } else if (G && m.host !== G.host && !beats(m)) return;
   else if (G && (m.ep < G.ep || (m.ep === G.ep && m.host === G.host && m.n < G.n))) return;
   clearTimeout(joinTimer); $('homeErr').textContent = ''; if (!G || m.n !== G.n || m.ep !== G.ep) lastHb = Date.now(); // l'estat guardat al servidor no vol dir que l'amfitrió hi sigui
-  offset = Date.now() - m.now; G = m; handing = false;
+  takeXs(m); offset = Date.now() - m.now; G = m; handing = false;
   if (isHost()) { becomeHost(); return; }                  // ens han passat el paper d'amfitrió
   if (!me() || me().off) join();
   onState();
@@ -1094,7 +1153,7 @@ const mayAsk = i => { const S = G.teams[i]; return i !== G.turn && G.set.coins &
 const takenBy = s => G.teams.map((_, i) => i).filter(i => i === G.turn ? G.teams[i].sel === s : G.teams[i].st === s);
 const addSorted = (tl, i) => { let k = 0; while (k < tl.length && SONGS[tl[k]].y < SONGS[i].y) k++; tl.splice(k, 0, i); return k; };
 function draw() { // una cançó que encara no ha sortit
-  const left = SONGS.map((_, i) => i).filter(i => !G.used.includes(i)); if (!left.length) return -1;
+  const left = SONGS.map((_, i) => i).filter(i => inPlay(SONGS[i]) && !G.used.includes(i)); if (!left.length) return -1;
   const i = left[Math.floor(Math.random() * left.length)]; G.used.push(i); return i;
 }
 function startGame() {
@@ -1550,7 +1609,7 @@ function sync() {
     const sent = store.get('hist') || [], { games } = await ask('partides', { games: sent }), had = new Set(sent.map(R => R.id));
     store.set('hist', [...(store.get('hist') || []).filter(R => !had.has(R.id)), ...games]); // si mentrestant s'ha acabat una partida, es conserva
     insOfGames(false); const { ins } = await ask('insignies', { ins: store.get('ins') || {} }); if (account()) { store.set('ins', { ...store.get('ins'), ...ins }); paintIns(); }
-    paintHistBtn(); return true;
+    paintHistBtn(); paintAdm(); if (store.get('adm') != null) { const p = await ask('perfil'); if (p.adm == null) store.del('adm'); else store.set('adm', p.adm); paintAdm(); } return true;
   }).catch(() => { paintHistBtn(); return false; });
 }
 async function signedIn(res) {
@@ -1558,7 +1617,7 @@ async function signedIn(res) {
   try {
     const { token } = await ask('entra', { credential: res.credential });
     let n = ''; try { n = JSON.parse(new TextDecoder().decode(unb64(res.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))).given_name || ''; } catch (e) {}
-    store.set('compte', { t: token, n }); const ok = await sync(); openHist(); if (!ok) $('hMsg').textContent = 'Has entrat, però encara no s\'han pogut pujar les partides. Es tornarà a provar sol.';
+    store.set('compte', { t: token, n }); const ok = await sync(); openHist(); claimAdmin(); if (!ok) $('hMsg').textContent = 'Has entrat, però encara no s\'han pogut pujar les partides. Es tornarà a provar sol.';
   } catch (e) { $('hMsg').textContent = 'No s\'ha pogut entrar. Torna-ho a provar.'; }
 }
 function googleButton(box) {
@@ -1598,8 +1657,8 @@ function openHist() {
   const out = el('button', 'quit', 'Surt del compte'); l.append(out);
   out.onclick = async () => { // en sortir, les partides queden al compte i no en aquest aparell
     if (!await sync()) { if (account()) fail(out); else openHist(); return; }
-    await ask('surt').catch(() => {}); store.del('compte'); store.del('hist'); store.del('ins'); paintIns(); openHist(); };
-  l.append(twice('Esborra el compte', 'Segur? S\'esborraran les partides, els punts, les insígnies i l\'àlies', async b => { try { await ask('esborra'); } catch (e) { fail(b); return; } store.del('compte'); store.del('hist'); store.del('ins'); paintIns(); openHist(); }));
+    await ask('surt').catch(() => {}); store.del('compte'); store.del('hist'); store.del('ins'); store.del('adm'); paintAdm(); paintIns(); openHist(); };
+  l.append(twice('Esborra el compte', 'Segur? S\'esborraran les partides, els punts, les insígnies i l\'àlies', async b => { try { await ask('esborra'); } catch (e) { fail(b); return; } store.del('compte'); store.del('hist'); store.del('ins'); store.del('adm'); paintAdm(); paintIns(); openHist(); }));
 }
 $('goHist').onclick = () => { openHist(); $('hShut').focus(); if (account()) sync().then(ok => { if (ok && !$('hist').hidden && !document.querySelector('#hL details[open]')) openHist(); }); };
 $('hShut').onclick = () => { $('hist').hidden = true; if (!$('solo').hidden) openSolo(); };
@@ -1610,19 +1669,21 @@ $('hist').onclick = e => { if (e.target === $('hist')) $('hShut').click(); };
 /* ====== Motor del mode sol ======
    Aquest bloc és idèntic a index.html i a servidor/worker.js: sense compte, la partida es juga al mòbil; amb compte, la porta el servidor.
    deck: [[id de Deezer, any], …]. g.ph: guess (sona una cançó), reveal (es veu el resultat) o over (3 errors, o no queden cançons). */
-const SOLO = { errs: 3, secs: 60, grace: 15, skips: 8 }; // grace: segons de marge perquè la cançó es carregui
+const SOLO = { errs: 3, secs: 60, grace: 15, skips: 8, hint: .5 }; // grace: segons de marge perquè la cançó es carregui
 const soloDay = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
 function soloHash(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); h = Math.imul(h ^ h >>> 16, 2246822507); return (h ^ h >>> 13) >>> 0; }
 const soloDeck = (songs, seed) => songs.map(([d, y]) => [soloHash(seed + ':' + d), d, y]).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1)).map(x => [x[1], x[2]]); // la mateixa llavor dona el mateix ordre a tothom
 const soloNew = (deck, mode, day, id) => ({ id, mode, day, n: 0, k: 1, tl: [deck[0]], hits: 0, errs: 0, skips: 0, ms: 0, h: '', ph: 'reveal', cur: null, at: 0, last: null });
+const soloCanHint = g => g.ph === 'guess' && !g.hint && g.errs + SOLO.hint < SOLO.errs; // una per cançó, i mai si acabaria la partida
 const soloLate = (g, now) => g.ph === 'guess' && now - g.at > (SOLO.secs + SOLO.grace) * 1000;
 function soloStep(g, deck, what, b, now) { // b.n: la cançó a què es refereix l'acció, perquè repetir-la no compti dos cops
   if (what === 'seguent' && g.ph === 'reveal' && b.n === g.n) { g.cur = deck[g.k++]; g.n++; g.at = now; g.ph = 'guess'; }
-  else if (what === 'salta' && g.ph === 'guess' && b.d === g.cur[0] && g.skips < SOLO.skips && g.k < deck.length) { g.skips++; g.cur = deck[g.k++]; g.at = now; } // sense àudio: se'n posa una altra
+  else if (what === 'salta' && g.ph === 'guess' && b.d === g.cur[0] && g.skips < SOLO.skips && g.k < deck.length) { g.skips++; if (g.hint) { g.errs -= SOLO.hint; g.hint = 0; } g.cur = deck[g.k++]; g.at = now; } // sense àudio: se'n posa una altra
+  else if (what === 'pista' && g.ph === 'guess' && b.n === g.n && soloCanHint(g) && !soloLate(g, now)) { g.hint = Math.floor(g.cur[1] / 10) * 10; g.errs += SOLO.hint; } // la dècada, a canvi de mig error
   else if (what === 'juga' && g.ph === 'guess' && b.n === g.n) {
     const y = g.cur[1], n = g.tl.length, s = !soloLate(g, now) && Number.isInteger(b.s) && b.s >= 0 && b.s <= n ? b.s : null;
     const ok = s != null && (s === 0 || g.tl[s - 1][1] <= y) && (s === n || y <= g.tl[s][1]), at = ok ? s : g.tl.filter(c => c[1] < y).length;
-    g.ms += Math.max(0, Math.min(now - g.at, SOLO.secs * 1000)); g.last = { c: g.cur, s, ok, at }; g.h += ok ? '1' : '0';
+    g.ms += Math.max(0, Math.min(now - g.at, SOLO.secs * 1000)); g.last = { c: g.cur, s, ok, at }; g.h += ok ? g.hint ? '2' : '1' : '0'; g.hint = 0; // 2: encertada amb pista
     if (ok) { g.tl.splice(s, 0, g.cur); g.hits++; } else g.errs++;
     g.cur = null; g.ph = g.errs >= SOLO.errs || g.k >= deck.length ? 'over' : 'reveal';
   } else return false;
@@ -1647,7 +1708,7 @@ function soloLocal(what, b) { // el mateix que fa el servidor, però en aquest a
   if (what === 'comenca') {
     if (mode === 'dia' && localDia()) return { dia: localDia() };
     if (J && J.g.ph !== 'over' && !(mode === 'dia' ? J.g.day !== today : b.nova)) { if (soloLate(J.g, now)) soloStep(J.g, J.deck, 'juga', { n: J.g.n, s: null }, now); }
-    else { const deck = soloDeck(SONGS.map(s => [s.d, s.y]), mode === 'dia' ? 'dia:' + today : Math.random() + ''); J = { deck, g: soloNew(deck, mode, today, Math.random().toString(36).slice(2)) }; soloStep(J.g, deck, 'seguent', { n: 0 }, now); }
+    else { const deck = soloDeck(SONGS.filter(s => inPlay(s) && (mode !== 'dia' || !s.u || s.u < today)).map(s => [s.d, s.y]), mode === 'dia' ? 'dia:' + today : Math.random() + ''); J = { deck, g: soloNew(deck, mode, today, Math.random().toString(36).slice(2)) }; soloStep(J.g, deck, 'seguent', { n: 0 }, now); }
   } else { if (!J || J.g.id !== b.id) return { error: 'partida' }; soloStep(J.g, J.deck, what, b, now); }
   const g = J.g;
   if (g.ph === 'over' && !g.done) { g.done = 1; const best = store.get('solBest') || 0; g.rec = g.hits > best; if (g.rec) store.set('solBest', g.hits); if (mode === 'dia') { store.set('solDies', [g.day, ...localDays().filter(d => d !== g.day)].slice(0, 400)); store.set('solDia', { day: g.day, hits: g.hits, ms: g.ms, h: g.h }); } }
@@ -1659,16 +1720,18 @@ async function soloAsk(what, b) {
   const o = a ? await ask(what, b) : soloLocal(what, b); if (o.p) prof = o.p; return o;
 }
 const soloBest = () => account() ? prof ? prof.best : 0 : store.get('solBest') || 0;
-const squares = h => [...h].map(x => x === '1' ? '🟩' : '🟥').join('');
+const squares = h => [...h].map(x => x === '1' ? '🟩' : x === '2' ? '🟨' : '🟥').join('');
+const half = n => n % 1 ? (n > 1 ? Math.floor(n) : '') + '½' : String(n);
 let soloInfo = null;
 async function openSolo() {
   closeSolo('solo'); $('sErr').textContent = ''; soloInfo = null; paintSolo(); scrollTo(0, 0);
-  try { const i = await soloAsk('perfil', {}); if (account() && localDia() && !i.dia) i.dia = localDia(); soloInfo = i; } catch (e) { $('sErr').textContent = account() ? 'No puc connectar amb el servidor. Comprova la connexió i torna-ho a provar.' : 'La sessió ha caducat. Torna a entrar amb Google.'; }
+  try { const i = await soloAsk('perfil', {}); if (i.adm != null) { store.set('adm', i.adm); paintAdm(); } if (account() && localDia() && !i.dia) i.dia = localDia(); soloInfo = i; } catch (e) { $('sErr').textContent = account() ? 'No puc connectar amb el servidor. Comprova la connexió i torna-ho a provar.' : 'La sessió ha caducat. Torna a entrar amb Google.'; }
   paintSolo();
 }
 function paintSolo() {
   const i = soloInfo || {}, d = i.dia, mig = i.mig || {}, wait = !soloInfo;
   $('sDiaT').textContent = d ? `Avui n'has encertat ${d.hits}. Demà n'hi haurà un de nou.` : 'Les mateixes cançons per a tothom i un sol intent al dia.'; if (i.ratxa > 1) $('sDiaT').textContent += ` 🔥 Portes ${i.ratxa} dies seguits.`;
+  const rv = $('sRiv'); rv.textContent = ''; for (const t of rivalOld ? [rivalOld, ...rivalSay(d)] : rivalSay(d)) rv.append(el('p', 'riv', t));
   $('sDiaB').textContent = d ? 'Comparteix el resultat' : mig.dia ? 'Continua el repte' : 'Comença el repte'; $('sDiaB').className = 'btn ' + (d ? 'ghost' : 'sun'); $('sDiaB').disabled = wait;
   const best = soloBest(); $('sLliT').textContent = 'Tantes com vulguis, sempre amb cançons diferents.' + (best ? ` El teu rècord: ${best}.` : '');
   $('sLliB').textContent = mig.lliure ? 'Continua la partida' : 'Comença una partida'; $('sLliB').disabled = wait; $('sNova').hidden = !mig.lliure;
@@ -1688,6 +1751,7 @@ function closeSolo(to) { // sense tancar la partida: queda desada
 async function startSolo(mode, nova) {
   $('sErr').textContent = ''; for (const b of ['sDiaB', 'sLliB', 'sNova']) $(b).disabled = true;
   try {
+    await Promise.race([extLoad, new Promise(r => setTimeout(r, 2500))]);
     const o = await soloAsk('comenca', { mode, nova: !!nova }); if ($('solo').hidden) return;
     if (!o.g) { openSolo(); return; }
     S = { mode, srv: !!account(), g: null, url: null, sel: null, end: 0 }; show('sGame'); scrollTo(0, 0); keepAwake(); takeSolo(o.g); if (o.g.ph === 'over') insOfSolo(o.g, Infinity, o.ratxa); // el temps s'havia acabat mentre no hi era
@@ -1695,6 +1759,7 @@ async function startSolo(mode, nova) {
 }
 function takeSolo(g) { // arriba l'estat nou de la partida
   const s = S; s.g = g; s.busy = false; s.err = '';
+  if (!s.xt && [g.cur || g.last.c[0], ...g.tl.map(c => c[0])].some(d => !songOf(d))) { s.xt = 1; s.busy = true; (extLoad = loadExtras()).then(() => { if (S === s) takeSolo(g); }); return; } // potser és una de les aprovades fa poc
   if (!songOf(g.cur || g.last.c[0]) || g.tl.some(c => !songOf(c[0]))) { if (!sessionStorage.getItem('qa.sol')) { sessionStorage.setItem('qa.sol', 1); location.reload(); return; } s.err = 'Hi ha una versió nova del joc. Recarrega la pàgina.'; } // la llista de cançons ha canviat
   if (g.ph === 'guess') { s.sel = null; s.limit = Date.now() + g.left; loadSolo(); }
   else { s.end = 0; au.loop = false; if (navigator.vibrate) try { navigator.vibrate(g.last.ok ? [60, 60, 60] : 350); } catch (e) {} s.at = Date.now(); setTimeout(() => { if (S === s) drawSolo(); }, 720); }
@@ -1714,21 +1779,24 @@ async function soloDo(what, b) {
   const s = S; if (!s || s.busy) return; s.busy = true; drawSolo();
   try {
     const o = await soloAsk(what, { mode: s.mode, id: s.g.id, n: s.g.n, ...b }); if (S !== s) return;
+    if (what === 'pista' && o.g && o.g.cur === s.g.cur && o.g.ph === 'guess') { s.g = o.g; s.busy = false; s.err = ''; drawSolo(); return; } // la cançó continua sonant
     if (o.g) { const quick = s.end ? SOLO.secs * 1000 - (s.end - Date.now()) : Infinity; takeSolo(o.g); if (what === 'juga') insOfSolo(o.g, quick, o.ratxa); } else openSolo(); // la partida s'ha continuat en un altre aparell
   } catch (e) { if (S !== s) return; if (s.srv && !account()) { openSolo(); return; } s.busy = false; s.retry = Date.now() + 3000; s.err = 'Sense connexió. Torna-ho a provar.'; drawSolo(); }
 }
 function drawSolo() {
   if (!S || !S.g) return; const g = S.g, end = g.ph !== 'guess', over = g.ph === 'over', L = g.last, left = SOLO.errs - g.errs;
-  $('sHits').textContent = g.hits; $('sErrs').textContent = `${g.errs} de ${SOLO.errs}`; $('sBest').textContent = Math.max(soloBest(), g.hits);
+  $('sHits').textContent = g.hits; $('sErrs').textContent = `${half(Math.min(g.errs, SOLO.errs))} de ${SOLO.errs}`; $('sBest').textContent = Math.max(soloBest(), g.hits);
   $('sStage').className = 'stage' + (end ? L.ok ? ' good' : ' bad' : ''); $('sMark').hidden = !end; $('sMark').className = 'mark' + (end && !L.ok ? ' ko' : ''); $('sMark').textContent = end && L.ok ? '✓' : '✕';
   $('sSay').textContent = end ? L.ok ? 'Encertada!' : L.s == null ? 'S\'ha acabat el temps' : 'Has fallat' : 'On va?';
-  $('sWhy').textContent = !end ? S.url ? 'Escolta la cançó i toca on va.' : S.err ? '' : 'Buscant la cançó…' : over ? g.errs >= SOLO.errs ? 'Tercer error: s\'ha acabat la partida.' : 'Has passat totes les cançons!' : L.ok ? 'La carta és teva.' : left === 1 ? 'Només et queda un error.' : `Et queden ${left} errors.`;
+  $('sWhy').textContent = !end ? S.url ? g.hint ? `Pista: és d'entre el ${g.hint} i el ${g.hint + 9}.` : 'Escolta la cançó i toca on va.' : S.err ? '' : 'Buscant la cançó…' : over ? g.errs >= SOLO.errs ? 'Has arribat als 3 errors. S\'ha acabat la partida.' : 'Has passat totes les cançons!' : L.ok ? 'La carta és teva.' : left <= 1 ? 'Un error més i s\'acaba la partida.' : `Et queden ${half(left)} errors.`;
   $('sRev').hidden = !end; if (end) { const s = songOf(L.c[0]); $('sY').textContent = L.c[1]; $('sT').textContent = s ? s.t : ''; $('sA').textContent = s ? s.a : ''; }
   $('sTimer').hidden = $('sSecs').hidden = end; $('sMus').hidden = !S.url; $('sPlay').textContent = au.paused ? '▶' : '❚❚'; $('sPlay').classList.toggle('spin', !au.paused);
   $('sHint').textContent = S.err || (!end && S.url && au.paused ? 'Toca ▶ per sentir la cançó.' : '');
+  $('sTip').hidden = !S.url || !soloCanHint(g); $('sTip').disabled = !!S.busy;
   const w = $('sWin'); w.textContent = '';
   if (over) {
     const b = el('div', 'win'); b.append(el('strong', '', plural(g.hits, 'encert', 'encerts')), el('div', '', [g.rec && g.hits ? 'Rècord nou!' : '', g.gain != null ? `+${g.gain} punts` : ''].filter(Boolean).join(' · ')), el('div', 'sq', squares(g.h)));
+    if (g.mode === 'dia') for (const t of rivalSay(g)) b.append(el('div', 'rv', t));
     if (S.srv && prof && g.gain && levelOf(prof.xp) > levelOf(prof.xp - g.gain)) b.append(el('div', '', `Puges al nivell ${levelOf(prof.xp)}: ${levelName(levelOf(prof.xp))}`)); w.append(b);
   }
   document.body.classList.toggle('over', over); $('sEnd').hidden = !over; $('sQuit').hidden = over;
@@ -1760,11 +1828,34 @@ $('sMain').onclick = () => {
   else if (S.mode === 'dia') shareDia(g, $('sMain')); else again();
 };
 async function again() { closeSolo('solo'); await startSolo('lliure', true); }
+/* Repte entre amics: l'enllaç porta el dia, el resultat i el nom de qui l'envia, i es compara aquí mateix. */
+const rivalMe = () => (account() && prof && prof.alias) || store.get('name') || '';
+const rivalCode = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function rivalRead(t) {
+  try { const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+    return /^\d{4}-\d\d-\d\d$/.test(o.d) && /^[012]{1,600}$/.test(o.h) ? { d: o.d, h: o.h, n: String(o.n || '').replace(/\s+/g, ' ').trim().slice(0, 16) } : null; } catch (e) { return null; }
+}
+const hitsOf = h => h.replace(/0/g, '').length;
+const rivals = () => { const r = store.get('rivals'); return r && r.d === soloDay(Date.now()) ? r.l : []; };
+let rivalOld = ''; // l'enllaç era d'un altre dia
+function rivalIn(o) {
+  const today = soloDay(Date.now()), mine = localDia(); rivalOld = '';
+  if (o.d !== today) { rivalOld = `${o.n || 'Qui t\'ha enviat l\'enllaç'} va fer ${plural(hitsOf(o.h), 'encert', 'encerts')} al repte del ${+o.d.slice(8)}/${+o.d.slice(5, 7)}. Avui n'hi ha un de nou.`; return; }
+  if (mine && mine.h === o.h && o.n === rivalMe()) return; // el meu propi enllaç
+  store.set('rivals', { d: today, l: [o, ...rivals().filter(x => x.n !== o.n)].slice(0, 20) });
+}
+function rivalSay(d) { // d: el meu resultat d'avui, si ja l'he fet
+  return rivals().filter(x => !(d && x.h === d.h && x.n === rivalMe())).map(x => {
+    const n = hitsOf(x.h), who = x.n || 'Qui t\'ha enviat l\'enllaç';
+    return !d ? `${who} ha fet ${plural(n, 'encert', 'encerts')}. Pots fer-ne més?` : d.hits > n ? `Has superat ${x.n || 'qui t\'ha enviat l\'enllaç'}: ${d.hits} a ${n}.` : d.hits === n ? `Has empatat amb ${x.n || 'qui t\'ha enviat l\'enllaç'}: ${n} a ${n}.` : `${who} et guanya: ${n} a ${d.hits}.`;
+  });
+}
 async function shareDia(d, b) {
-  const day = (d.day || soloDay(Date.now())).split('-'), text = `Temacle, repte del ${+day[2]}/${+day[1]}: ${plural(d.hits, 'encert', 'encerts')}\n${squares(d.h || '')}`, url = location.origin + location.pathname, was = b.textContent;
+  const iso = d.day || soloDay(Date.now()), day = iso.split('-'), text = `Temacle, repte del ${+day[2]}/${+day[1]}: ${plural(d.hits, 'encert', 'encerts')}\n${squares(d.h || '')}\nEm superes?`, url = location.origin + location.pathname + '#r=' + rivalCode({ d: iso, h: d.h || '', n: rivalMe() }), was = b.textContent;
   if (navigator.share && !PC.matches) { try { await navigator.share({ text, url }); } catch (e) {} return; }
   try { await navigator.clipboard.writeText(text + '\n' + url); b.textContent = 'Copiat! Enganxa-ho on vulguis'; } catch (e) { b.textContent = 'No s\'ha pogut copiar'; } setTimeout(() => { b.textContent = was; }, 2500);
 }
+$('sTip').onclick = () => soloDo('pista', {});
 $('sPlay').onclick = () => { if (!S || !S.url) return; if (au.paused) au.play().catch(() => {}); else au.pause(); };
 $('goSolo').onclick = openSolo; $('sHome').onclick = () => closeSolo('home'); $('sQuit').onclick = $('sEndH').onclick = openSolo;
 $('sDiaB').onclick = () => { if (soloInfo && soloInfo.dia) shareDia(soloInfo.dia, $('sDiaB')); else startSolo('dia'); };
@@ -1790,12 +1881,12 @@ const INS = [
 ];
 const insHave = () => { const h = store.get('ins') || {}; return INS.filter(x => h[x[0]]); };
 let toastTimer = 0;
+function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 4500); }
 function award(ids, loud) {
   const h = store.get('ins') || {}, add = INS.filter(x => ids.includes(x[0]) && !h[x[0]]); if (!add.length) return;
   for (const x of add) h[x[0]] = soloDay(Date.now()); store.set('ins', h); paintIns();
   if (!loud) return;
-  $('toast').textContent = (add.length > 1 ? 'Insígnies noves: ' : 'Insígnia nova: ') + add.map(x => x[1] + ' ' + x[2]).join(', '); $('toast').classList.add('on');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 4500);
+  toast((add.length > 1 ? 'Insígnies noves: ' : 'Insígnia nova: ') + add.map(x => x[1] + ' ' + x[2]).join(', '));
   if (account()) ask('insignies', { ins: h }).catch(() => {}); // si ara no pot ser, hi aniran quan se sincronitzi
 }
 function insOfGames(loud) { // les de grup surten de l'historial
@@ -1824,6 +1915,77 @@ function paintIns() {
 }
 $('goIns').onclick = $('sIns').onclick = () => { $('ins').hidden = false; paintIns(); $('iShut').focus(); };
 $('iShut').onclick = () => { $('ins').hidden = true; }; $('ins').onclick = e => { if (e.target === $('ins')) $('iShut').click(); };
+
+/* ====== Propostes de cançons ======
+   Tothom en pot proposar. Entren al joc quan les aprova qui porta el joc. */
+const pv = new Audio(); let pvBtn = null;
+function pvStop() { pv.pause(); if (pvBtn) pvBtn.textContent = '▶ Escolta'; pvBtn = null; }
+pv.onended = pvStop;
+function pvButton(d) {
+  const b = el('button', 'btn ghost mini', '▶ Escolta'); b.type = 'button';
+  b.onclick = async () => { if (pvBtn === b) { pvStop(); return; } pvStop(); pvBtn = b; b.textContent = '…'; let u = ''; try { u = (await jsonp('https://api.deezer.com/track/' + d + '?output=jsonp')).preview; } catch (e) {} if (pvBtn !== b) return; if (!u) { pvStop(); b.textContent = 'Sense àudio'; return; } pv.src = u; b.textContent = '❚❚ Atura'; pv.play().catch(pvStop); };
+  return b;
+}
+const twin = x => SONGS.find(s => inPlay(s) && (s.d === String(x.id) || (norm(s.t) === norm(x.title) && norm(s.a) === norm(x.artist.name))));
+const yearNow = () => new Date().getFullYear(), yearIn = v => { const i = el('input', 'yr'); i.type = 'text'; i.inputMode = 'numeric'; i.maxLength = 4; i.value = v || ''; i.setAttribute('aria-label', 'Any'); return i; };
+const yearOk = i => { const y = +i.value; if (/^\d{4}$/.test(i.value) && y >= 1900 && y <= yearNow()) return y; i.focus(); return 0; };
+$('goProp').onclick = () => { $('prop').hidden = false; $('pM').textContent = ''; $('pL').textContent = ''; $('pQ').value = ''; $('pQ').focus(); };
+$('pShut').onclick = () => { pvStop(); $('prop').hidden = true; }; $('prop').onclick = e => { if (e.target === $('prop')) $('pShut').click(); };
+let pTok = 0;
+$('pF').onsubmit = async e => {
+  e.preventDefault(); const q = $('pQ').value.trim(), l = $('pL'), k = ++pTok; if (!q) return; pvStop(); l.textContent = ''; $('pM').textContent = 'Buscant…';
+  let r; try { r = await jsonp('https://api.deezer.com/search?limit=15&output=jsonp&q=' + encodeURIComponent(q)); } catch (x) { if (k === pTok) $('pM').textContent = 'No s\'ha pogut buscar. Comprova la connexió.'; return; } if (k !== pTok) return;
+  const seen = new Set(), res = (r.data || []).filter(x => x.preview && x.artist && !seen.has(norm(x.artist.name + x.title)) && seen.add(norm(x.artist.name + x.title))).slice(0, 8);
+  $('pM').textContent = res.length ? '' : 'No l\'he trobada a Deezer. Prova-ho escrivint-ho d\'una altra manera.';
+  for (const x of res) {
+    const c = el('div', 'pr'), row = el('div', 'row'), t = twin(x); c.append(el('b', '', x.title), el('small', '', x.artist.name + (x.album ? ' · ' + x.album.title : '')), row); row.append(pvButton(String(x.id))); l.append(c);
+    if (t) { row.append(el('span', 'small', 'Ja és al joc.')); continue; }
+    const b = el('button', 'btn sun mini', 'Tria aquesta'); row.append(b);
+    b.onclick = async () => {
+      b.disabled = true; let y = ''; try { y = String((await jsonp('https://api.deezer.com/track/' + x.id + '?output=jsonp')).release_date || '').slice(0, 4); } catch (z) {}
+      for (const o of [...l.children]) if (o !== c) o.remove(); b.remove();
+      const i = yearIn(y === '0000' ? '' : y), ok = el('button', 'btn sun mini', 'Envia la proposta'), r2 = el('div', 'row'), lb = el('label', '', 'De quin any és? Compta quan va sortir per primer cop la versió que sona. El que surt és de Deezer i pot ser d\'un recopilatori.');
+      i.id = 'pY'; lb.htmlFor = 'pY'; r2.append(i, ok); c.append(lb, r2);
+      ok.onclick = async () => {
+        const n = yearOk(i); if (!n) { $('pM').textContent = `L'any ha de ser entre el 1900 i el ${yearNow()}.`; return; } ok.disabled = true; $('pM').textContent = 'Enviant…';
+        let o; try { o = await ask('proposa', { d: String(x.id), y: n }); } catch (z) { o = { error: 'xarxa' }; }
+        if (o.ok) { pvStop(); l.textContent = ''; $('pQ').value = ''; }
+        $('pM').textContent = o.ok ? `Gràcies! «${x.title}» queda pendent d'aprovar.` : { ja: 'Aquesta ja l\'havia proposat algú.', 'hi es': 'Aquesta ja és al joc.', massa: 'Avui ja n\'has proposat moltes. Torna-hi demà.', ple: 'Ara hi ha massa propostes pendents. Torna-hi d\'aquí uns dies.' }[o.error] || 'No s\'ha pogut enviar. Torna-ho a provar.'; ok.disabled = false;
+      };
+    };
+  }
+};
+/* Aprovar-les: només el compte que ha obert l'enllaç secret (#admin=…) */
+function paintAdm() { const n = store.get('adm'); $('goAdm').hidden = n == null || !account(); $('goAdm').textContent = `Aprova cançons (${n || 0})`; }
+function readAdmin() {
+  const m = /^#admin=([\w-]{8,80})$/.exec(location.hash); if (!m) return; sessionStorage.setItem('qa.adm', m[1]); history.replaceState(null, '', location.pathname);
+  if (account()) claimAdmin(); else { openHist(); toast('Entra amb Google per activar l\'aprovació de cançons.'); }
+}
+async function claimAdmin() {
+  const codi = sessionStorage.getItem('qa.adm'); if (!codi) return;
+  try { takeAdm(await ask('admin', { codi })); sessionStorage.removeItem('qa.adm'); $('hist').hidden = true; openAdm(); } catch (e) { toast(e.message === '403' ? 'Aquest enllaç ja no val.' : 'No s\'ha pogut activar. Torna a obrir l\'enllaç.'); }
+}
+let admList = null;
+function takeAdm(o) { admList = o; store.set('adm', o.pend.length); store.set('extres', o.extres); setExtras(o.extres); paintCount(); paintAdm(); }
+async function openAdm() {
+  $('adm').hidden = false; $('aShut').focus(); $('aM').textContent = 'Carregant…'; $('aL').textContent = '';
+  try { takeAdm(await ask('propostes')); $('aM').textContent = ''; drawAdm(); } catch (e) { $('aM').textContent = e.message === '403' || e.message === '401' ? 'Aquest compte no pot aprovar cançons.' : 'No s\'ha pogut carregar. Comprova la connexió.'; }
+}
+function drawAdm() {
+  const l = $('aL'); l.textContent = '';
+  const go = async (what, b, btns, done) => { for (const x of btns) x.disabled = true; pvStop(); try { takeAdm(await ask(what, b)); $('aM').textContent = done; drawAdm(); } catch (e) { $('aM').textContent = 'No s\'ha pogut desar. Torna-ho a provar.'; for (const x of btns) x.disabled = false; } };
+  if (!admList.pend.length) l.append(el('p', 'sub', 'No hi ha cap proposta pendent.'));
+  for (const p of admList.pend) {
+    const c = el('div', 'pr'), t = el('input'), a = el('input'), y = yearIn(p.y), row = el('div', 'row'), yes = el('button', 'btn sun mini', 'Aprova'), no = el('button', 'btn ghost mini', 'Descarta');
+    t.type = a.type = 'text'; t.maxLength = a.maxLength = 90; t.value = p.t; a.value = p.a; t.setAttribute('aria-label', 'Títol'); a.setAttribute('aria-label', 'Artista'); a.style.marginTop = '6px';
+    yes.onclick = () => { const n = yearOk(y); if (!n || !t.value.trim() || !a.value.trim()) { $('aM').textContent = 'Revisa el títol, l\'artista i l\'any.'; return; } go('resol', { d: p.id, ok: 1, a: a.value, t: t.value, y: n }, [yes, no], `«${t.value.trim()}» ja és al joc.`); };
+    no.onclick = () => go('resol', { d: p.id }, [yes, no], `«${p.t}» descartada.`);
+    row.append(y, pvButton(p.id)); const r2 = el('div', 'row'); r2.append(yes, no); c.append(t, a, row, r2); l.append(c);
+  }
+  if (admList.extres.length) l.append(el('h2', '', 'Afegides al joc'));
+  for (const [d, a, t, y, , off] of [...admList.extres].reverse()) { const c = el('div', 'pr'), row = el('div', 'row'), b = el('button', 'btn ghost mini', off ? 'Torna-la a posar' : 'Treu-la'); b.onclick = () => go('treu', { d, off: off ? 0 : 1 }, [b], off ? `«${t}» torna a ser al joc.` : `«${t}» ja no sortirà.`); row.append(pvButton(d), b); c.append(el('b', '', t), el('small', '', `${a} · ${y}` + (off ? ' · Treta' : '')), row); l.append(c); }
+}
+$('goAdm').onclick = openAdm; $('aShut').onclick = () => { pvStop(); $('adm').hidden = true; }; $('adm').onclick = e => { if (e.target === $('adm')) $('aShut').click(); };
 
 /* Classificació */
 let rankTab = 'dia', ranks = null;
@@ -1879,7 +2041,7 @@ $('nmOk').onclick = () => { // en blanc: torna al nom del color
 $('bOwn').onclick = () => openCards(myTeam());
 $('bShut').onclick = () => { sheetOf = -1; paintCards(); };
 $('sheet').onclick = e => { if (e.target === $('sheet')) $('bShut').click(); };
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (sheetOf >= 0) $('bShut').click(); $('hist').hidden = $('rank').hidden = $('ins').hidden = true; shutName(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (sheetOf >= 0) $('bShut').click(); $('hist').hidden = $('rank').hidden = $('ins').hidden = $('prop').hidden = $('adm').hidden = true; pvStop(); shutName(); });
 $('bNamed').onclick = toggleNamed;
 $('bNo').onclick = () => act({ t: 'pass' });
 const act = a => { a.r = G.round; isHost() ? onAction({ ...a, id: ME }) : send(a); };
@@ -1908,6 +2070,12 @@ $('bInvite').onclick = invite;
 $('bQuitL').onclick = $('bQuitG').onclick = quit;
 
 /* ====== Inici ====== */
+let askInstall = null; // el navegador deixa instal·lar la web com una app
+const isApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (!isApp && isIOS) $('goApp').hidden = false;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (isApp) return; askInstall = e; $('goApp').hidden = false; });
+addEventListener('appinstalled', () => { askInstall = null; $('goApp').hidden = true; });
+$('goApp').onclick = async () => { if (!askInstall) { $('appT').hidden = !$('appT').hidden; return; } const e = askInstall; askInstall = null; $('goApp').hidden = true; await e.prompt(); };
 let homeMode = 'menu'; // menu | new | join | tv
 function setHome(m) {
   homeMode = m; $('menu').hidden = m !== 'menu'; $('form').hidden = m === 'menu'; $('codeBox').hidden = $('bJoin').hidden = m === 'new'; $('bNew').hidden = m === 'join'; $('nameBox').hidden = m === 'tv';
@@ -1921,7 +2089,7 @@ $('goBack').onclick = () => { if (sess && !G) leave(false); setHome('menu'); };
 $('name').onkeydown = e => { if (e.key === 'Enter') $(homeMode === 'new' ? 'bNew' : 'bJoin').click(); };
 $('code').oninput = () => { $('homeErr').textContent = ''; if ($('code').value.trim().length === 4) homeMode === 'tv' ? $('bJoin').focus() : $('name').value ? $('bJoin').focus() : $('name').focus(); };
 function demo() { // una jugada de mostra, sense música: dues cartes i una cançó per col·locar
-  const rnd = l => l[Math.floor(Math.random() * l.length)], ix = SONGS.map((_, i) => i);
+  const rnd = l => l[Math.floor(Math.random() * l.length)], ix = SONGS.map((_, i) => i).filter(i => inPlay(SONGS[i]));
   const a = rnd(ix), b = rnd(ix.filter(i => Math.abs(SONGS[i].y - SONGS[a].y) >= 12)), tl = [a, b].sort((x, y) => SONGS[x].y - SONGS[y].y);
   const q = rnd(ix.filter(i => Math.abs(SONGS[i].y - SONGS[a].y) > 3 && Math.abs(SONGS[i].y - SONGS[b].y) > 3)), Q = SONGS[q], at = tl.filter(i => SONGS[i].y < Q.y).length;
   $('dQ').textContent = `On va «${Q.t}», de ${Q.a}?`; $('dR').textContent = ''; $('dN').hidden = true;
@@ -1954,19 +2122,26 @@ $('bJoin').onclick = () => {
   $('homeErr').textContent = 'Connectant…'; sess = { code: c, name: n, tv: homeMode === 'tv', at: Date.now() }; store.set('sess', sess); connect(); keepAwake();
 };
 $('code').onkeydown = e => { if (e.key === 'Enter') $('bJoin').click(); };
-$('count').textContent = `${SONGS.length} cançons, del ${Math.min(...SONGS.map(s => s.y))} al ${Math.max(...SONGS.map(s => s.y))}.`;
+function paintCount() { const y = SONGS.filter(inPlay).map(s => s.y); $('count').textContent = `${y.length} cançons, del ${Math.min(...y)} al ${Math.max(...y)}.`; }
+setExtras(store.get('extres') || []); paintCount();
+const loadExtras = () => ask('extres').then(o => { store.set('extres', o.extres); setExtras(o.extres); paintCount(); }).catch(() => {});
+let extLoad = loadExtras();
 $('name').value = store.get('name') || '';
 let invited = null; // hem obert l'enllaç o el QR d'una partida
+function readRival() { // l'enllaç d'un amic que ha fet el repte
+  const m = /^#r=([\w-]{10,1200})$/.exec(location.hash); if (!m) return; const o = rivalRead(m[1]); history.replaceState(null, '', location.pathname + location.search);
+  if (!o) return; rivalIn(o); if (!sess && !store.get('sess')) openSolo();
+}
 function readHash() {
   invited = /^#[A-Za-z]{4}$/.test(location.hash) ? location.hash.slice(1).toUpperCase() : null; if (!invited) return;
   setHome('join'); $('code').value = invited; $('homeErr').textContent = '';
 }
 setHome('menu'); readHash();
-addEventListener('hashchange', () => { if (sess) return; readHash(); if (invited) closeSolo('home'); });
+addEventListener('hashchange', () => { readRival(); readAdmin(); if (sess) return; readHash(); if (invited) closeSolo('home'); });
 demo();
 $('goCards').onclick = () => openPrinted(null);
 insOfGames(false); paintIns(); // les partides d'abans que hi hagués insígnies també compten
-sync();
+sync(); paintAdm(); readRival(); readAdmin();
 const cardQ = new URLSearchParams(location.search).get('c');
 if (cardQ !== null) { const id = cardId(cardQ); openPrinted(id); if (!id) cardSay('Aquesta carta no és vàlida', 'Prova d\'escanejar-la una altra vegada.'); }
 // reprèn la partida si s'ha recarregat la pàgina (si ve d'una carta impresa, no)
@@ -1975,7 +2150,7 @@ if (old && invited && old.code !== invited) { store.set('last', old); store.del(
 if (old && Date.now() - (old.at || 0) > 6 * 3600e3) { store.set('last', old); store.del('sess'); store.del('host'); old = null; paintBack(); } // d'una altra estona: s'ofereix, però no s'hi entra sol
 if (old && old.code) {
   sess = old; const h = store.get('host');
-  if (h && h.host === ME && h.v === VERSION) { G = h; stale = true; onState(); } else $('homeErr').textContent = 'Tornant a la partida ' + old.code + '…';
+  if (h && h.host === ME && h.v === VERSION) { takeXs(h); G = h; stale = true; onState(); } else $('homeErr').textContent = 'Tornant a la partida ' + old.code + '…';
   connect(); keepAwake();
 }
 </script>
