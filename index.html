@@ -137,7 +137,7 @@ button.pill{border-color:var(--c)}
 .reveal .t{font-weight:800;font-size:20px;margin-top:6px}
 .verdict{font-weight:800;font-size:20px;margin-top:12px}
 .ok{color:var(--mint)} .ko{color:var(--bad)}
-.tl{display:grid;gap:6px}
+.tl{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;overflow-wrap:anywhere} .card>div{min-width:0}
 .card{display:flex;align-items:center;gap:14px;border-radius:16px;padding:11px 16px;color:var(--ink);background:var(--o)}
 .d1{background:var(--y)}.d2{background:var(--sun);color:var(--cream)}
 .card .y{font:400 28px/1 var(--logo);min-width:76px}
@@ -149,7 +149,7 @@ button.pill{border-color:var(--c)}
 .slot.on{border-style:solid;border-color:var(--dark);background:var(--dark);color:var(--cream);font-weight:800}
 .years{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
 .years span{background:var(--y);border-radius:8px;padding:3px 9px;font-size:15px;font-weight:800}
-.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+.bar{position:fixed;z-index:3;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));
   background:linear-gradient(transparent,var(--bg) 35%)}
 .bar .in{max-width:520px;margin:0 auto}
 .win{background:var(--sun);color:var(--cream);border-radius:20px;padding:18px;margin-bottom:14px;text-align:center}
@@ -161,7 +161,7 @@ button.pill{border-color:var(--c)}
 #lQr{width:138px;height:138px;background:#fff;border-radius:16px;padding:6px}
 #lQr svg{display:block;width:100%;height:100%}
 .invite .btn{margin:10px auto 0}
-.invite .bigcode{font-size:clamp(36px,11vw,50px);letter-spacing:.12em;margin-right:-.12em}
+.invite .bigcode{font-size:clamp(28px,11vw,50px);letter-spacing:.12em;margin-right:-.12em}
 #game{display:flex;flex-direction:column}
 .gL{display:contents} .gR{order:1} #more{order:2}
 #goTv{display:none}
@@ -753,7 +753,7 @@ const args = new URLSearchParams(location.search);
 const BROKER = args.get('broker') || 'wss://broker.emqx.io:8084/mqtt';
 const OWN = args.get('srv') || (args.get('broker') ? '' : 'wss://temacle.ferro-app.workers.dev/s/');
 const GOOGLE = '336732981606-5vves9run9hjg83dt7n1foteeuhn8m9t.apps.googleusercontent.com'; // identificador de client de Google; buit: no surt l'opció d'entrar-hi
-const VERSION = 8; // si dos mòbils tenen versions diferents, el que va endarrerit es recarrega
+const VERSION = 9; // si dos mòbils tenen versions diferents, el que va endarrerit es recarrega
 const COINS = 2, MAX_COINS = 5, CARD_PRICE = 3, STEAL_SECS = 15; // monedes en començar, màxim, preu d'una carta i segons que té cada equip per robar
 const GOAL = 10, LETTERS = 'BCDFGHJKLMNPRSTVXZ';
 const TEAMS = [['Groc', '#f6b53c', '#7d5200'], ['Rosa', '#ec8fa2', '#a12c4a'], ['Menta', '#7cc4a4', '#1f6b50'], ['Blau', '#7fb2d0', '#1f5b80'], ['Taronja', '#ee7b22', '#9c4207'], ['Lila', '#b79bd0', '#694190']]; // nom, color de fons i color de lletra
@@ -836,9 +836,10 @@ function mqttLink(room, on) { // el servidor públic
   c.on('error', () => {});
   return { get connected() { return c.connected; }, publish(k, d, o) { c.publish(base + k, d, o); }, end() { c.end(true); } };
 }
-async function connect() {
+let lastConn = 0, quiet = false; // quiet: hem refet la connexió per si era morta, sense que l'usuari hagi fet res
+async function connect(q) {
   if (!window.crypto || !crypto.subtle) { fail('Cal obrir el joc amb una adreça https.'); return; }
-  const s = sess; if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  quiet = q === true; lastConn = Date.now(); const s = sess; if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   claimTab(); if (client) { const c = client; client = null; c.end(); }
   ready = false;
   const k = await deriveKeys(s.code); if (sess !== s || client) return;
@@ -848,7 +849,7 @@ async function connect() {
   const on = {
     open() {
       if (c !== client) return;
-      $('net').hidden = true; lastHb = Date.now();
+      $('net').hidden = true; if (!quiet) lastHb = Date.now(); paintAway();
       if (isHost()) { if (ready) pub(); else setTimeout(() => { if (c === client && !ready) settle(); }, 1500); } // si algú ha pres el relleu, l'estat guardat arriba abans
       else { join();
         if (!G) { clearTimeout(joinTimer); joinTimer = setTimeout(() => { if (!G) fail('No trobo cap partida amb aquest codi.', true); }, 6000); } }
@@ -861,15 +862,22 @@ async function connect() {
   };
   if (OWN) links.push(ownLink(k.room, on));
   if (typeof mqtt !== 'undefined') links.push(mqttLink(k.room, on));
+  setTimeout(() => { if (c === client && !c.connected) $('net').hidden = false; }, 4000);
   if (!links.length) fail('No s\'ha pogut carregar el connector. Comprova la connexió i recarrega.');
 }
 const send = a => emit('act', { ...a, id: ME }, { qos: 1 });
 const join = () => send({ t: 'join', n: sess.name, tv: !!sess.tv });
 const stamp = () => { G.now = Date.now(); G.n = (G.n || 0) + 1; }; // G.n: per ignorar un estat vell que arribi tard per l'altre servidor
+let behind = -1;
 const beats = m => m.ep > G.ep || (m.ep === G.ep && m.host < G.host); // dos relleus alhora: guanya un dels dos, sempre el mateix
 function onMessage(kind, m) {
   if (kind === 'act') { if (isHost() && ready) onAction(m); return; }
-  if (kind === 'hb') { if (G && m.gid === G.gid && m.ep === G.ep) { lastHb = Date.now(); paintAway(); } return; }
+  if (kind === 'hb') {
+    if (!G || m.gid !== G.gid || m.ep !== G.ep) return;
+    lastHb = Date.now(); paintAway();
+    if (!isHost() && m.n > G.n) { if (behind === G.n) { behind = -1; join(); } else behind = G.n; } // ens hem perdut un estat: si al batec següent encara no ha arribat, el tornem a demanar
+    return;
+  }
   if (kind !== 'state' || (G && m.gid !== G.gid)) return;
   if (m.closed) { if (!G || (m.host !== ME && m.ep >= G.ep)) fail('L\'amfitrió ha tancat la partida.'); return; }
   if (m.v !== VERSION) { oldVersion(m.v); return; }
@@ -879,7 +887,7 @@ function onMessage(kind, m) {
     clearTimeout(hostTimer); loadTok++; store.del('host'); // algú ha pres el relleu mentre no hi érem
   } else if (G && m.host !== G.host && !beats(m)) return;
   else if (G && (m.ep < G.ep || (m.ep === G.ep && m.host === G.host && m.n < G.n))) return;
-  clearTimeout(joinTimer); $('homeErr').textContent = ''; lastHb = Date.now();
+  clearTimeout(joinTimer); $('homeErr').textContent = ''; if (!G || m.n !== G.n || m.ep !== G.ep) lastHb = Date.now(); // l'estat guardat al servidor no vol dir que l'amfitrió hi sigui
   offset = Date.now() - m.now; G = m; handing = false;
   if (isHost()) { becomeHost(); return; }                  // ens han passat el paper d'amfitrió
   if (!me() || me().off) join();
@@ -897,7 +905,7 @@ function pub() { // amfitrió: desa, publica (retingut, perquè qui entra tard o
 }
 function settle() { // l'amfitrió ja és a la xarxa i continua sent-ho
   if (!isHost()) return;
-  const was = stale; ready = true; stale = false; heard = {}; heardFrom = Date.now(); if (me()) me().z = false;
+  const was = stale; ready = true; stale = false; if (!quiet) { heard = {}; heardFrom = Date.now(); } if (me()) me().z = false;
   if (G.phase === 'loading') { if (was || !loadTok) nextRound(); else pub(); }
   else if ((G.phase === 'guess' || G.phase === 'steal') && was) resumeRound();
   else pub();
@@ -917,9 +925,16 @@ function checkQuiet() { // un mòbil tancat o adormit (p.z) no pot deixar encall
   if (changed) pub();
 }
 setInterval(() => {
-  if (isHost() && ready) { emit('hb', { gid: G.gid, ep: G.ep }, { qos: 0 }); checkQuiet(); } else if (G && !isHost()) send({ t: 'hi' });
-  paintAway();
+  if (isHost() && ready) { emit('hb', { gid: G.gid, ep: G.ep, n: G.n }, { qos: 0 }); checkQuiet(); } else if (G && !isHost()) send({ t: 'hi' });
+  paintAway(); probe();
 }, 4000);
+function probe() { // en passar de wifi a dades, la connexió pot quedar morta sense avisar: si fa estona que no arriba res, la refem
+  if (!G || !client || !client.connected || document.hidden || Date.now() - lastConn < 20000) return;
+  const others = G.players.filter(p => here(p) && p.id !== ME); if (isHost() && (!ready || !others.length)) return;
+  const last = isHost() ? Math.max(heardFrom, ...others.map(p => heard[p.id] || 0)) : lastHb;
+  if (Date.now() - last > 9000) connect(true);
+}
+addEventListener('online', () => { if (sess && Date.now() - lastConn > 3000) connect(true); });
 const hostAway = () => !!G && !isHost() && !!client && client.connected && Date.now() - lastHb > 13000;
 function paintAway() { $('away').hidden = !hostAway(); }
 function onWake() { // el mòbil ha estat bloquejat o en segon pla: la connexió pot ser morta encara que no ho sembli
@@ -1134,7 +1149,7 @@ const soundHere = () => !G || (G.set.snd === 'tv' ? !!(me() && me().tv) : G.set.
 const hasSong = () => !!G && G.phase !== 'lobby' && G.phase !== 'loading' && !!G.song && soundHere();
 function play() { return au.play().then(() => { audioOk = true; paintAudio(); }, () => paintAudio()); }
 function tryPlay() { if (!muted && hasSong()) play(); }
-function unlock() { if (audioOk || cardMode) return; if (hasSong()) { tryPlay(); return; } au.src = SILENCE; play(); }
+function unlock() { if (audioOk || cardMode) return; if (hasSong()) { tryPlay(); return; } delete au.dataset.url; au.loop = false; au.src = SILENCE; play(); }
 document.addEventListener('click', e => { if (!e.target.closest('#bPlay,#bSnd')) unlock(); }, true);
 $('bSnd').onclick = () => { muted = false; store.set('muted', false); unlock(); paintAudio(); };
 $('bPlay').onclick = () => { if (!hasSong()) return; muted = !au.paused; store.set('muted', muted); if (muted) au.pause(); else play(); paintAudio(); };
@@ -1223,7 +1238,7 @@ function onState() {
     if (G.phase === 'reveal' && lastKey) { phaseAt = Date.now(); setTimeout(() => { if (G && G.phase === 'reveal') renderGame(); }, 720); }
     lastKey = key; sess.at = Date.now(); store.set('sess', sess);
   }
-  au.loop = G.phase === 'guess' || G.phase === 'steal'; // el fragment dura 30 s: mentre es juga, torna a començar
+  au.loop = hasSong() && G.phase !== 'reveal'; // el fragment dura 30 s: mentre es juga, torna a començar
   if (hasSong() && au.dataset.url !== G.song.url) { au.dataset.url = au.src = G.song.url; if (G.phase === 'guess') tryPlay(); }
   if (!soundHere() && !au.paused) au.pause();
   paintAudio(); paintAway(); if (naming >= 0 && (G.phase !== 'lobby' || (!isHost() && myTeam() !== naming))) shutName();
