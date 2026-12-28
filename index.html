@@ -901,6 +901,7 @@ function setSong(i, d, a, t, y, u, off) { while (SONGS.length < i) SONGS.push({ 
 const takeXs = g => { for (const [i, d, a, t, y] of g.xs || []) if (i >= RAWN && i < RAWN + 5000 && (!SONGS[i] || SONGS[i].d !== d)) setSong(i, d, a, t, y, '9999', 0); };
 const setExtras = l => l.forEach((x, k) => setSong(RAWN + k, ...x));
 const inPlay = s => !s.off;
+const ofA = a => (/^h?[aeiouàèéíòóúAEIOUÀÈÉÍÒÓÚ]/i.test(a) ? 'd\'' : 'de ') + a; // d'Els Pets, de Sau
 
 /* ====== Configuració ====== */
 // Servidors de missatges: el nostre (carpeta «servidor») i un de públic (MQTT). Es fan servir tots dos alhora, i si en cau un no es nota.
@@ -1283,8 +1284,10 @@ function pick(list, song, getA, getT, getP) {
   const best = c.find(r => norm(getT(r)) === nt) || c.find(r => words(getT(r)).startsWith(wt)) || c.find(r => words(getT(r)).includes(wt));
   return best ? getP(best) : null;
 }
+let lookFail = false; // l'última cerca ha fallat per la connexió, i no perquè la cançó no tingui àudio
 async function findPreview(song) {
-  if (song.d) try { const d = await jsonp('https://api.deezer.com/track/' + song.d + '?output=jsonp'); if (d.preview) return d.preview; } catch (e) {}
+  lookFail = false;
+  if (song.d) try { const d = await jsonp('https://api.deezer.com/track/' + song.d + '?output=jsonp'); if (d.preview) return d.preview; } catch (e) { lookFail = true; }
   for (const q of [`artist:"${song.a}" track:"${song.t}"`, `${song.a} ${song.t}`]) {
     try {
       const d = await jsonp('https://api.deezer.com/search?limit=10&output=jsonp&q=' + encodeURIComponent(q));
@@ -1613,7 +1616,7 @@ function summary(R) {
   const st = R.teams.map(T => [T.i, R.log.filter(l => l[3] === T.i).length]).sort((a, b) => b[1] - a[1]);
   if (st[0] && st[0][1]) { const top = st.filter(x => x[1] === st[0][1]); line('Qui ha robat més', top.map(x => nameOf(x[0])).join(' i ') + ` (${st[0][1]})`); }
   const hard = R.log.filter(l => !l[2] && l[3] < 0 && songOf(l[0])).sort((a, b) => b[4] - a[4])[0];
-  if (hard) { const s = songOf(hard[0]); line('La que més ha costat', `${s.t}, de ${s.a} (${s.y})`); }
+  if (hard) { const s = songOf(hard[0]); line('La que més ha costat', `${s.t}, ${ofA(s.a)} (${s.y})`); }
   const D = el('details'), ul = el('ul', 'heard'); D.append(el('summary', '', `Totes les cançons que han sonat (${R.log.length})`), ul);
   R.log.forEach(l => { const s = songOf(l[0]); if (!s) return; const li = el('li'), a = el('a', '', s.t); a.href = 'https://www.deezer.com/track/' + s.d; a.target = '_blank'; a.rel = 'noopener'; li.append(el('b', '', s.y), a, el('span', '', s.a)); ul.append(li); });
   out.push(D); return out;
@@ -1798,7 +1801,7 @@ async function loadSolo() {
   const s = S, d = s.g.cur; s.url = null; s.end = 0; au.pause(); au.loop = false; delete au.dataset.url; drawSolo();
   const url = await findPreview(songOf(d)); if (S !== s || s.g.cur !== d) return;
   if (!url) { // aquesta no té àudio, o no hi ha connexió
-    const o = await soloAsk('salta', { mode: s.mode, id: s.g.id, n: s.g.n, d }).catch(() => null); if (S !== s || s.g.cur !== d) return;
+    const o = lookFail ? null : await soloAsk('salta', { mode: s.mode, id: s.g.id, n: s.g.n, d }).catch(() => null); if (S !== s || s.g.cur !== d) return;
     if (o && o.g && o.g.cur !== d) takeSolo(o.g); else { s.err = 'No puc carregar la cançó. Comprova la connexió.'; drawSolo(); } return;
   }
   s.url = url; s.err = ''; au.dataset.url = au.src = url; au.loop = true; s.end = Math.min(s.limit, Date.now() + SOLO.secs * 1000); // el temps comença quan la cançó és a punt
@@ -2070,7 +2073,7 @@ $('nmOk').onclick = () => { // en blanc: torna al nom del color
 $('bOwn').onclick = () => openCards(myTeam());
 $('bShut').onclick = () => { sheetOf = -1; paintCards(); };
 $('sheet').onclick = e => { if (e.target === $('sheet')) $('bShut').click(); };
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (sheetOf >= 0) $('bShut').click(); $('hist').hidden = $('rank').hidden = $('ins').hidden = $('prop').hidden = $('adm').hidden = true; pvStop(); shutName(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (sheetOf >= 0) $('bShut').click(); for (const [box, b] of [['hist', 'hShut'], ['rank', 'kShut'], ['ins', 'iShut'], ['prop', 'pShut'], ['adm', 'aShut']]) if (!$(box).hidden) $(b).click(); shutName(); });
 $('bNamed').onclick = toggleNamed;
 $('bNo').onclick = () => act({ t: 'pass' });
 const act = a => { a.r = G.round; isHost() ? onAction({ ...a, id: ME }) : send(a); };
@@ -2121,7 +2124,7 @@ function demo() { // una jugada de mostra, sense música: dues cartes i una can�
   const rnd = l => l[Math.floor(Math.random() * l.length)], ix = SONGS.map((_, i) => i).filter(i => inPlay(SONGS[i]));
   const a = rnd(ix), b = rnd(ix.filter(i => Math.abs(SONGS[i].y - SONGS[a].y) >= 12)), tl = [a, b].sort((x, y) => SONGS[x].y - SONGS[y].y);
   const q = rnd(ix.filter(i => Math.abs(SONGS[i].y - SONGS[a].y) > 3 && Math.abs(SONGS[i].y - SONGS[b].y) > 3)), Q = SONGS[q], at = tl.filter(i => SONGS[i].y < Q.y).length;
-  $('dQ').textContent = `On va «${Q.t}», de ${Q.a}?`; $('dR').textContent = ''; $('dN').hidden = true;
+  $('dQ').textContent = `On va «${Q.t}», ${ofA(Q.a)}?`; $('dR').textContent = ''; $('dN').hidden = true;
   const paint = said => {
     const l = $('dL'); l.textContent = '';
     for (let k = 0; k <= 2; k++) {
