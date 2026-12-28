@@ -201,6 +201,10 @@ button.pill{border-color:var(--c)}
 #solo .xp{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 6px} #solo .xp i{display:block;height:100%;background:var(--sun);border-radius:99px}
 #solo .panel .quit{margin-top:14px} #sGame{display:flex;flex-direction:column} #sGame .sOut{order:2}
 .sSc span{flex:1;text-align:center;border-radius:12px;padding:5px 2px;background:var(--bg2);border:2px solid var(--line)} .sSc small{display:block;font-size:13px;line-height:1.3;color:var(--mut)}
+#solo .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px}
+.ins{display:grid;grid-template-columns:52px minmax(0,1fr);gap:2px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)} .ins i{grid-row:span 2;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:26px;background:radial-gradient(circle,var(--y) 58%,var(--o) 60% 80%,var(--sun) 82%)}
+.ins b{font-weight:800;line-height:1.2} .ins span{font-size:14px;color:var(--mut);line-height:1.35} .ins.no i{background:var(--line);filter:grayscale(1);opacity:.55} .ins.no b{color:var(--mut)}
+.toast{position:fixed;z-index:10;top:calc(12px + env(safe-area-inset-top));left:50%;width:max-content;max-width:calc(100vw - 24px);transform:translate(-50%,-160%);visibility:hidden;transition:transform .35s,visibility .35s;pointer-events:none;background:var(--dark);color:var(--y);font-weight:800;border-radius:18px;padding:12px 20px;text-align:center} .toast.on{transform:translate(-50%,0);visibility:visible}
 #sEnd .btn{margin-top:4px} #sWin .sq{letter-spacing:2px;margin-top:8px;overflow-wrap:anywhere;line-height:1.5}
 .kr{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:9px 10px;border-bottom:1px solid var(--line)} .kr b{font:400 19px/1.2 var(--logo);color:var(--sun)} .kr span{font-weight:800;overflow-wrap:anywhere} .kr em{font-style:normal}
 .kr.jo{background:var(--y);border-radius:12px;border-color:transparent} .kr.jo b{color:var(--ink)}
@@ -252,6 +256,7 @@ button.pill{border-color:var(--c)}
       <button class="btn ghost" id="goSolo">Juga sol</button>
       <button class="btn ghost" id="goTv">Fes servir aquesta pantalla de tele</button>
       <button class="quit" id="goHist" hidden></button>
+      <button class="quit" id="goIns" style="margin-top:6px" hidden></button>
       <button class="quit" id="goCards" style="margin-top:6px">Jugueu amb cartes impreses?</button>
     </div>
     <div class="panel" id="form" hidden>
@@ -295,7 +300,7 @@ button.pill{border-color:var(--c)}
   <div class="panel" id="sDia"><h3>Repte d'avui</h3><p class="sub" id="sDiaT"></p><button class="btn sun" id="sDiaB"></button></div>
   <div class="panel"><h3>Partida lliure</h3><p class="sub" id="sLliT"></p><button class="btn ghost" id="sLliB"></button><button class="quit" id="sNova" hidden>Comença'n una de nova</button></div>
   <div class="panel" id="sNiv"></div>
-  <button class="btn ghost" id="sRank" style="margin-top:16px">🏆 Classificació</button>
+  <div class="two"><button class="btn ghost" id="sRank">🏆 Classificació</button><button class="btn ghost" id="sIns"></button></div>
   <p class="err" id="sErr" role="alert"></p>
   <button class="quit" id="sHome">Torna a l'inici</button>
 </section>
@@ -410,6 +415,13 @@ button.pill{border-color:var(--c)}
     <div id="hL" style="margin-top:12px"></div>
   </div>
 </div>
+<div class="sheet" id="ins" role="dialog" aria-modal="true" aria-labelledby="iT" style="--c:var(--sun)" hidden>
+  <div class="in">
+    <div class="row between" style="flex-wrap:nowrap"><h2 id="iT" style="margin:0"></h2><button class="btn ghost mini" id="iShut">Tanca</button></div>
+    <div id="iL"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="rank" role="dialog" aria-modal="true" aria-labelledby="kT" style="--c:var(--sun)" hidden>
   <div class="in">
     <div class="row between" style="flex-wrap:nowrap"><h2 id="kT" style="margin:0">Classificació</h2><button class="btn ghost mini" id="kShut">Tanca</button></div>
@@ -1499,7 +1511,7 @@ function renderGame() {
    Cada mòbil es desa les partides acabades. Només en surten si s'entra amb Google. */
 const record = () => ({ id: G.mid, d: Date.now(), us: myTeam(), win: G.winners, log: G.log,
   teams: G.teams.map((T, i) => ({ i, nm: G.names[i] || '', n: G.players.filter(p => p.t === i).map(p => p.n), c: T.tl.length })).filter(T => T.n.length) });
-function saveGame() { const h = store.get('hist') || []; if (h.some(x => x.id === G.mid) || store.get('saved') === G.mid || !G.log.length) return; store.set('saved', G.mid); h.unshift(record()); store.set('hist', h.slice(0, 200)); sync(); }
+function saveGame() { const h = store.get('hist') || []; if (h.some(x => x.id === G.mid) || store.get('saved') === G.mid || !G.log.length) return; store.set('saved', G.mid); h.unshift(record()); store.set('hist', h.slice(0, 200)); insOfGames(true); sync(); }
 const songOf = d => SONGS.find(s => s.d === String(d));
 function summary(R) {
   const out = [], line = (label, txt) => { const p = el('p', 'fact'); p.append(el('span', '', label), el('b', '', txt)); out.push(p); };
@@ -1530,6 +1542,7 @@ function sync() {
   return syncing = (syncing || Promise.resolve()).then(async () => {
     const sent = store.get('hist') || [], { games } = await ask('partides', { games: sent }), had = new Set(sent.map(R => R.id));
     store.set('hist', [...(store.get('hist') || []).filter(R => !had.has(R.id)), ...games]); // si mentrestant s'ha acabat una partida, es conserva
+    insOfGames(false); const { ins } = await ask('insignies', { ins: store.get('ins') || {} }); if (account()) { store.set('ins', { ...store.get('ins'), ...ins }); paintIns(); }
     paintHistBtn(); return true;
   }).catch(() => { paintHistBtn(); return false; });
 }
@@ -1578,8 +1591,8 @@ function openHist() {
   const out = el('button', 'quit', 'Surt del compte'); l.append(out);
   out.onclick = async () => { // en sortir, les partides queden al compte i no en aquest aparell
     if (!await sync()) { if (account()) fail(out); else openHist(); return; }
-    await ask('surt').catch(() => {}); store.del('compte'); store.del('hist'); openHist(); };
-  l.append(twice('Esborra el compte', 'Segur? S\'esborraran les partides, els punts i l\'àlies', async b => { try { await ask('esborra'); } catch (e) { fail(b); return; } store.del('compte'); store.del('hist'); openHist(); }));
+    await ask('surt').catch(() => {}); store.del('compte'); store.del('hist'); store.del('ins'); paintIns(); openHist(); };
+  l.append(twice('Esborra el compte', 'Segur? S\'esborraran les partides, els punts, les insígnies i l\'àlies', async b => { try { await ask('esborra'); } catch (e) { fail(b); return; } store.del('compte'); store.del('hist'); store.del('ins'); paintIns(); openHist(); }));
 }
 $('goHist').onclick = () => { openHist(); $('hShut').focus(); if (account()) sync().then(ok => { if (ok && !$('hist').hidden && !document.querySelector('#hL details[open]')) openHist(); }); };
 $('hShut').onclick = () => { $('hist').hidden = true; if (!$('solo').hidden) openSolo(); };
@@ -1609,24 +1622,29 @@ function soloStep(g, deck, what, b, now) { // b.n: la cançó a què es refereix
   return true;
 }
 const soloView = (g, now) => ({ ...g, cur: g.cur && g.cur[0], left: (SOLO.secs + SOLO.grace) * 1000 - (now - g.at) }); // sense l'any de la cançó que sona
+function soloStreak(days, today) { // dies seguits fent el repte; si el d'avui encara no està fet, la ratxa d'ahir continua viva
+  const prev = d => new Date(Date.parse(d + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10); let d = days.includes(today) ? today : prev(today), n = 0;
+  while (days.includes(d)) { n++; d = prev(d); } return n;
+}
 /* ====== Fi del motor ====== */
 
 let S = null; // la partida que es veu: { g, mode, url, sel, end, busy, err }
 const LEVELS = [[1, 'Veu nova'], [2, 'Aprenent'], [4, 'Orella fina'], [7, 'Punxadiscos'], [10, 'Cap de cartell'], [15, 'Disc d\'or'], [20, 'Disc de platí'], [30, 'Llegenda']];
 const levelOf = xp => Math.floor((1 + Math.sqrt(1 + 4 * xp / 50)) / 2), levelXp = n => 50 * n * (n - 1), levelName = n => LEVELS.filter(l => l[0] <= n).pop()[1];
 const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+const localDays = () => { const l = store.get('solDies') || [], d = store.get('solDia'); return d && !l.includes(d.day) ? [d.day, ...l] : l; };
 const localDia = () => { const d = store.get('solDia'); return d && d.day === soloDay(Date.now()) ? d : null; };
 function soloLocal(what, b) { // el mateix que fa el servidor, però en aquest aparell i sense punts
   const now = Date.now(), today = soloDay(now), mode = b.mode, k = 'sol.' + mode; let J = store.get(k);
-  if (what === 'perfil') { const on = m => { const x = store.get('sol.' + m); return !!x && x.g.ph !== 'over' && (m !== 'dia' || x.g.day === today); }; return { dia: localDia(), mig: { dia: on('dia'), lliure: on('lliure') } }; }
+  if (what === 'perfil') { const on = m => { const x = store.get('sol.' + m); return !!x && x.g.ph !== 'over' && (m !== 'dia' || x.g.day === today); }; return { dia: localDia(), ratxa: soloStreak(localDays(), today), mig: { dia: on('dia'), lliure: on('lliure') } }; }
   if (what === 'comenca') {
     if (mode === 'dia' && localDia()) return { dia: localDia() };
     if (J && J.g.ph !== 'over' && !(mode === 'dia' ? J.g.day !== today : b.nova)) { if (soloLate(J.g, now)) soloStep(J.g, J.deck, 'juga', { n: J.g.n, s: null }, now); }
     else { const deck = soloDeck(SONGS.map(s => [s.d, s.y]), mode === 'dia' ? 'dia:' + today : Math.random() + ''); J = { deck, g: soloNew(deck, mode, today, Math.random().toString(36).slice(2)) }; soloStep(J.g, deck, 'seguent', { n: 0 }, now); }
   } else { if (!J || J.g.id !== b.id) return { error: 'partida' }; soloStep(J.g, J.deck, what, b, now); }
   const g = J.g;
-  if (g.ph === 'over' && !g.done) { g.done = 1; const best = store.get('solBest') || 0; g.rec = g.hits > best; if (g.rec) store.set('solBest', g.hits); if (mode === 'dia') store.set('solDia', { day: g.day, hits: g.hits, ms: g.ms, h: g.h }); }
-  store.set(k, J); return { g: soloView(g, now) };
+  if (g.ph === 'over' && !g.done) { g.done = 1; const best = store.get('solBest') || 0; g.rec = g.hits > best; if (g.rec) store.set('solBest', g.hits); if (mode === 'dia') { store.set('solDies', [g.day, ...localDays().filter(d => d !== g.day)].slice(0, 400)); store.set('solDia', { day: g.day, hits: g.hits, ms: g.ms, h: g.h }); } }
+  store.set(k, J); return { g: soloView(g, now), ...(g.ph === 'over' && mode === 'dia' ? { ratxa: soloStreak(localDays(), g.day) } : {}) };
 }
 let prof = null; // punts, rècord i àlies del compte
 async function soloAsk(what, b) {
@@ -1643,7 +1661,7 @@ async function openSolo() {
 }
 function paintSolo() {
   const i = soloInfo || {}, d = i.dia, mig = i.mig || {}, wait = !soloInfo;
-  $('sDiaT').textContent = d ? `Avui n'has encertat ${d.hits}. Demà n'hi haurà un de nou.` : 'Les mateixes cançons per a tothom i un sol intent al dia.';
+  $('sDiaT').textContent = d ? `Avui n'has encertat ${d.hits}. Demà n'hi haurà un de nou.` : 'Les mateixes cançons per a tothom i un sol intent al dia.'; if (i.ratxa > 1) $('sDiaT').textContent += ` 🔥 Portes ${i.ratxa} dies seguits.`;
   $('sDiaB').textContent = d ? 'Comparteix el resultat' : mig.dia ? 'Continua el repte' : 'Comença el repte'; $('sDiaB').className = 'btn ' + (d ? 'ghost' : 'sun'); $('sDiaB').disabled = wait;
   const best = soloBest(); $('sLliT').textContent = 'Tantes com vulguis, sempre amb cançons diferents.' + (best ? ` El teu rècord: ${best}.` : '');
   $('sLliB').textContent = mig.lliure ? 'Continua la partida' : 'Comença una partida'; $('sLliB').disabled = wait; $('sNova').hidden = !mig.lliure;
@@ -1665,7 +1683,7 @@ async function startSolo(mode, nova) {
   try {
     const o = await soloAsk('comenca', { mode, nova: !!nova }); if ($('solo').hidden) return;
     if (!o.g) { openSolo(); return; }
-    S = { mode, srv: !!account(), g: null, url: null, sel: null, end: 0 }; show('sGame'); scrollTo(0, 0); keepAwake(); takeSolo(o.g);
+    S = { mode, srv: !!account(), g: null, url: null, sel: null, end: 0 }; show('sGame'); scrollTo(0, 0); keepAwake(); takeSolo(o.g); if (o.g.ph === 'over') insOfSolo(o.g, Infinity, o.ratxa); // el temps s'havia acabat mentre no hi era
   } catch (e) { $('sErr').textContent = 'No s\'ha pogut començar. Comprova la connexió i torna-ho a provar.'; paintSolo(); } finally { $('sNova').disabled = false; }
 }
 function takeSolo(g) { // arriba l'estat nou de la partida
@@ -1689,7 +1707,7 @@ async function soloDo(what, b) {
   const s = S; if (!s || s.busy) return; s.busy = true; drawSolo();
   try {
     const o = await soloAsk(what, { mode: s.mode, id: s.g.id, n: s.g.n, ...b }); if (S !== s) return;
-    if (o.g) takeSolo(o.g); else openSolo(); // la partida s'ha continuat en un altre aparell
+    if (o.g) { const quick = s.end ? SOLO.secs * 1000 - (s.end - Date.now()) : Infinity; takeSolo(o.g); if (what === 'juga') insOfSolo(o.g, quick, o.ratxa); } else openSolo(); // la partida s'ha continuat en un altre aparell
   } catch (e) { if (S !== s) return; if (s.srv && !account()) { openSolo(); return; } s.busy = false; s.retry = Date.now() + 3000; s.err = 'Sense connexió. Torna-ho a provar.'; drawSolo(); }
 }
 function drawSolo() {
@@ -1744,6 +1762,62 @@ $('sPlay').onclick = () => { if (!S || !S.url) return; if (au.paused) au.play().
 $('goSolo').onclick = openSolo; $('sHome').onclick = () => closeSolo('home'); $('sQuit').onclick = $('sEndH').onclick = openSolo;
 $('sDiaB').onclick = () => { if (soloInfo && soloInfo.dia) shareDia(soloInfo.dia, $('sDiaB')); else startSolo('dia'); };
 $('sLliB').onclick = () => startSolo('lliure'); $('sNova').onclick = () => startSolo('lliure', true);
+/* ====== Insígnies ======
+   Les reconeix cada aparell, en grup i jugant sol. Amb compte, el servidor les ajunta perquè surtin a tot arreu. */
+const INS = [
+  ['primera', '🎵', 'Primer encert', 'Encerta una cançó jugant sol.'],
+  ['anys60', '📻', 'Del temps dels avis', 'Jugant sol, encerta una cançó dels anys 60 o d\'abans.'],
+  ['agulla', '🪡', 'Pel forat d\'una agulla', 'Jugant sol, encerta una cançó entre dues cartes que es portin 2 anys o menys.'],
+  ['llampec', '⚡', 'Llampec', 'Jugant sol, encerta una cançó en menys de 5 segons.'],
+  ['cinc', '🔗', 'Cinc seguides', 'Jugant sol, encerta 5 cançons seguides.'],
+  ['deu', '🔟', 'Línia de deu', 'Encerta 10 cançons en una partida sol.'],
+  ['vint', '💿', 'Línia de vint', 'Encerta 20 cançons en una partida sol.'],
+  ['repte10', '🎯', 'Repte rodó', 'Encerta 10 cançons al repte del dia.'],
+  ['dies3', '📅', 'Tres dies seguits', 'Fes el repte 3 dies seguits.'],
+  ['dies7', '🔥', 'Tota la setmana', 'Fes el repte 7 dies seguits.'],
+  ['dies30', '👑', 'Un mes sencer', 'Fes el repte 30 dies seguits.'],
+  ['guanya', '🏆', 'Primera victòria', 'Guanya una partida en grup.'],
+  ['guanya10', '🥇', 'Deu victòries', 'Guanya 10 partides en grup.'],
+  ['robar3', '🧤', 'Mans llargues', 'Robeu 3 cartes en una partida en grup.'],
+  ['neta', '✨', 'Partida neta', 'Guanya una partida en grup sense fallar cap cançó en el vostre torn (com a mínim, 5 torns).'],
+];
+const insHave = () => { const h = store.get('ins') || {}; return INS.filter(x => h[x[0]]); };
+let toastTimer = 0;
+function award(ids, loud) {
+  const h = store.get('ins') || {}, add = INS.filter(x => ids.includes(x[0]) && !h[x[0]]); if (!add.length) return;
+  for (const x of add) h[x[0]] = soloDay(Date.now()); store.set('ins', h); paintIns();
+  if (!loud) return;
+  $('toast').textContent = (add.length > 1 ? 'Insígnies noves: ' : 'Insígnia nova: ') + add.map(x => x[1] + ' ' + x[2]).join(', '); $('toast').classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 4500);
+  if (account()) ask('insignies', { ins: h }).catch(() => {}); // si ara no pot ser, hi aniran quan se sincronitzi
+}
+function insOfGames(loud) { // les de grup surten de l'historial
+  const h = (store.get('hist') || []).filter(R => R.us >= 0), won = h.filter(R => R.win.includes(R.us)), ids = [];
+  if (won.length) ids.push('guanya'); if (won.length >= 10) ids.push('guanya10');
+  if (h.some(R => R.log.filter(l => l[3] === R.us).length >= 3)) ids.push('robar3');
+  if (won.some(R => { const l = R.log.filter(x => x[1] === R.us); return l.length >= 5 && l.every(x => x[2]); })) ids.push('neta');
+  award(ids, loud);
+}
+function insOfSolo(g, quick, streak) { // després de cada resposta
+  const L = g.last, ids = [];
+  if (L && L.ok) {
+    ids.push('primera'); if (L.c[1] < 1970) ids.push('anys60'); if (quick < 5000) ids.push('llampec');
+    const a = g.tl[L.s - 1], b = g.tl[L.s + 1]; if (a && b && b[1] - a[1] <= 2) ids.push('agulla');
+    if (g.h.endsWith('11111')) ids.push('cinc'); if (g.hits >= 10) ids.push('deu'); if (g.hits >= 20) ids.push('vint'); if (g.mode === 'dia' && g.hits >= 10) ids.push('repte10');
+  }
+  if (streak >= 3) ids.push('dies3'); if (streak >= 7) ids.push('dies7'); if (streak >= 30) ids.push('dies30');
+  award(ids, true);
+}
+function paintIns() {
+  const n = insHave().length, txt = `Insígnies (${n} de ${INS.length})`; $('goIns').hidden = !n; $('goIns').textContent = txt; $('sIns').textContent = '🏅 ' + txt; $('iT').textContent = txt;
+  if ($('ins').hidden) return;
+  const l = $('iL'), h = store.get('ins') || {}; l.textContent = '';
+  for (const own of [true, false]) for (const [id, icon, name, how] of INS) if (!!h[id] === own) { const d = el('div', 'ins' + (own ? '' : ' no')), i = el('i', '', icon); i.setAttribute('aria-hidden', 'true');
+    d.append(i, el('b', '', name), el('span', '', how + (own ? ' Guanyada el ' + new Date(h[id] + 'T12:00:00').toLocaleDateString('ca', { day: 'numeric', month: 'long' }) + '.' : ''))); l.append(d); }
+}
+$('goIns').onclick = $('sIns').onclick = () => { $('ins').hidden = false; paintIns(); $('iShut').focus(); };
+$('iShut').onclick = () => { $('ins').hidden = true; }; $('ins').onclick = e => { if (e.target === $('ins')) $('iShut').click(); };
+
 /* Classificació */
 let rankTab = 'dia', ranks = null;
 async function openRank() {
@@ -1798,7 +1872,7 @@ $('nmOk').onclick = () => { // en blanc: torna al nom del color
 $('bOwn').onclick = () => openCards(myTeam());
 $('bShut').onclick = () => { sheetOf = -1; paintCards(); };
 $('sheet').onclick = e => { if (e.target === $('sheet')) $('bShut').click(); };
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (sheetOf >= 0) $('bShut').click(); $('hist').hidden = $('rank').hidden = true; shutName(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (sheetOf >= 0) $('bShut').click(); $('hist').hidden = $('rank').hidden = $('ins').hidden = true; shutName(); });
 $('bNamed').onclick = toggleNamed;
 $('bNo').onclick = () => act({ t: 'pass' });
 const act = a => { a.r = G.round; isHost() ? onAction({ ...a, id: ME }) : send(a); };
@@ -1883,6 +1957,7 @@ setHome('menu'); readHash();
 addEventListener('hashchange', () => { if (sess) return; readHash(); if (invited) closeSolo('home'); });
 demo();
 $('goCards').onclick = () => openPrinted(null);
+insOfGames(false); paintIns(); // les partides d'abans que hi hagués insígnies també compten
 sync();
 const cardQ = new URLSearchParams(location.search).get('c');
 if (cardQ !== null) { const id = cardId(cardQ); openPrinted(id); if (!id) cardSay('Aquesta carta no és vàlida', 'Prova d\'escanejar-la una altra vegada.'); }

@@ -65,6 +65,10 @@ function soloStep(g, deck, what, b, now) { // b.n: la cançó a què es refereix
   return true;
 }
 const soloView = (g, now) => ({ ...g, cur: g.cur && g.cur[0], left: (SOLO.secs + SOLO.grace) * 1000 - (now - g.at) }); // sense l'any de la cançó que sona
+function soloStreak(days, today) { // dies seguits fent el repte; si el d'avui encara no està fet, la ratxa d'ahir continua viva
+  const prev = d => new Date(Date.parse(d + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10); let d = days.includes(today) ? today : prev(today), n = 0;
+  while (days.includes(d)) { n++; d = prev(d); } return n;
+}
 /* ====== Fi del motor ====== */
 
 const FREE_CAP = 1000; // punts que es poden guanyar cada dia amb partides lliures
@@ -72,6 +76,7 @@ const INSULTS = /^(put[ae]s?|polla|porno|cabron?|marico)$|filldeputa|hijodeputa|
 const aliasKey = a => a.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]/gu, '');
 
 export class Compte extends DurableObject {
+  async streak(today) { return soloStreak([...(await this.ctx.storage.list({ prefix: 'dia:', reverse: true, limit: 400 })).keys()].map(k => k.slice(4)), today); }
   ranking() { return this.env.RANKING.get(this.env.RANKING.idFromName('global')); }
   /* Mode sol: el servidor reparteix les cançons d'una en una, corregeix i controla el temps. Els punts només surten d'aquí. */
   async solo(token, what, b, songs) { // null: la sessió no val
@@ -80,7 +85,12 @@ export class Compte extends DurableObject {
     const p = await S.get('p') || { xp: 0, best: 0, alias: '', free: ['', 0] }, prof = () => ({ xp: p.xp, best: p.best, alias: p.alias });
     if (what === 'perfil') {
       const D = await S.get('j:dia'), L = await S.get('j:lliure');
-      return { p: prof(), dia: await S.get('dia:' + today) || null, mig: { dia: !!D && D.day === today && D.ph !== 'over', lliure: !!L && L.ph !== 'over' } };
+      return { p: prof(), ratxa: await this.streak(today), dia: await S.get('dia:' + today) || null, mig: { dia: !!D && D.day === today && D.ph !== 'over', lliure: !!L && L.ph !== 'over' } };
+    }
+    if (what === 'insignies') { // les reconeix cada aparell i aquí només s'ajunten: no donen punts ni surten enlloc
+      const have = await S.get('ins') || {}; let n = Object.keys(have).length, more = false;
+      for (const [k, d] of Object.entries(b.ins && typeof b.ins === 'object' ? b.ins : {}).slice(0, 60)) if (/^[a-z0-9]{2,12}$/.test(k) && /^\d{4}-\d\d-\d\d$/.test(d) && (have[k] ? d < have[k] : n < 60)) { if (!have[k]) n++; have[k] = d; more = true; }
+      if (more) await S.put('ins', have); return { ins: have };
     }
     if (what === 'alies') {
       const a = String(b.alies || '').replace(/\s+/g, ' ').trim(), k = aliasKey(a);
@@ -106,7 +116,7 @@ export class Compte extends DurableObject {
     }
     await S.put('j:' + mode, g);
     if (g.ph === 'over' && p.alias) await this.ranking().posa(me, p.alias, aliasKey(p.alias), p.xp, p.best, mode === 'dia' ? [g.day, g.hits, g.ms] : null).catch(() => {});
-    return { p: prof(), g: soloView(g, now) };
+    return { p: prof(), g: soloView(g, now), ...(g.ph === 'over' && mode === 'dia' ? { ratxa: await this.streak(g.day) } : {}) };
   }
   async open() { // obre una sessió nova; al servidor només en queda l'empremta
     const now = Date.now(), t = hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -201,7 +211,7 @@ async function account(req, env, what) {
   const m = /^Bearer ([0-9a-f]{64})\.([0-9a-f]{64})$/.exec(req.headers.get('Authorization') || ''); if (!m) return say({ error: 'sessió' }, 401);
   let id; try { id = env.COMPTE.idFromString(m[1]); } catch (e) { return say({ error: 'sessió' }, 401); }
   if (what === 'llista') { const ok = await env.COMPTE.get(id).solo(m[2], 'perfil', {}); return ok ? say(await env.RANKING.get(env.RANKING.idFromName('global')).llista(m[1])) : say({ error: 'sessió' }, 401); }
-  if (['perfil', 'alies', 'comenca', 'juga', 'seguent', 'salta'].includes(what)) {
+  if (['perfil', 'insignies', 'alies', 'comenca', 'juga', 'seguent', 'salta'].includes(what)) {
     let l = null; if (what === 'comenca') try { l = await songList(env); } catch (e) { return say({ error: 'cançons' }, 503); }
     const o = await env.COMPTE.get(id).solo(m[2], what, b, l); return o ? say(o) : say({ error: 'sessió' }, 401);
   }
@@ -211,7 +221,7 @@ async function account(req, env, what) {
 
 export default {
   async fetch(req, env) {
-    const c = /^\/compte\/(entra|partides|buida|surt|esborra|perfil|alies|comenca|juga|seguent|salta|llista)$/.exec(new URL(req.url).pathname);
+    const c = /^\/compte\/(entra|partides|buida|surt|esborra|perfil|insignies|alies|comenca|juga|seguent|salta|llista)$/.exec(new URL(req.url).pathname);
     if (c) return account(req, env, c[1]);
     const m = /^\/s\/([0-9a-f]{32})$/.exec(new URL(req.url).pathname);
     if (!m) return new Response('Temacle', { status: new URL(req.url).pathname === '/' ? 200 : 404 });
