@@ -186,9 +186,15 @@ button.pill{border-color:var(--c)}
   #game:not([hidden]){display:grid;grid-template-columns:420px 1fr;gap:0 48px;align-items:start}
   .top{grid-column:1/3;padding-top:20px} .score button{padding:8px;font-size:15px} .score b{display:inline-block;font-size:20px;margin:0 8px}
   .gL{display:block;position:sticky;top:112px} .gR h2{margin-top:0}
-  .bar{position:static;background:none;padding:16px 0 0}
+  .bar{position:sticky;bottom:0;z-index:2;padding:16px 0 14px} /* el botó principal sempre a la vista, encara que la columna sigui llarga */
   .slot:not(:disabled):hover,.btn.ghost:hover{background:var(--bg2)} .slot.on:not(:disabled):hover{background:var(--dark)} .btn.sun:not(:disabled):hover{background:#a83016}
   .sheet{align-items:center} .sheet .in{border-radius:22px}
+}
+/* portàtils: que el resultat i els botons càpiguen sense desplaçar */
+@media (min-width:900px) and (max-height:860px){
+  body:not(.tv) .stage{padding:14px 18px} body:not(.tv) .mark{width:40px;height:40px;font-size:24px;margin-bottom:4px} body:not(.tv) .say{font-size:28px}
+  body:not(.tv) .why{margin:4px 0 10px} body:not(.tv) .reveal{padding:10px;margin-bottom:10px} body:not(.tv) .reveal .y{font-size:48px} body:not(.tv) .reveal .t{margin-top:2px}
+  body:not(.tv) .disc{width:60px;height:60px} body:not(.tv) .res{gap:6px;margin-bottom:10px} body:not(.tv) .ask{margin-top:10px;padding-top:10px}
 }
 .over .gL{position:static!important}
 .tv.over #stage{display:none}
@@ -559,7 +565,7 @@ Anna Roig i L'ombre de ton chien|Corro sota la pluja|2009|5542917
 Mazoni|Eufòria|2009|3719745
 Mishima|Tot torna a començar|2010|853956322
 Mishima|Guspira, estel o carícia|2010|853956402
-Cesk Freixas|La petita rambla del Poble-sec|2010|651539192
+Cesk Freixas|La petita rambla del Poble-sec|2009|651539192
 Txarango|Vola|2010|71928608
 Antònia Font|Calgary 88|2011|12672268
 Antònia Font|Me sobren paraules|2011|12672262
@@ -593,7 +599,7 @@ Manel|Ai, Yoko|2013|1225446442
 Manel|Desapareixíem lentament|2013|1225446532
 Els Catarres|Vull estar amb tu|2013|3250733821
 Els Catarres|Invencibles|2013|3250733861
-Blaumut|El turista|2013|3238541611
+Blaumut|El turista|2012|3238541611
 Oques Grasses|Passos importants|2012|3262182831
 Aspencat|Quan caminàvem|2013|599847482
 La Gossa Sorda|Esbarzers|2014|80912282
@@ -747,7 +753,7 @@ const args = new URLSearchParams(location.search);
 const BROKER = args.get('broker') || 'wss://broker.emqx.io:8084/mqtt';
 const OWN = args.get('srv') || (args.get('broker') ? '' : 'wss://temacle.ferro-app.workers.dev/s/');
 const GOOGLE = '336732981606-5vves9run9hjg83dt7n1foteeuhn8m9t.apps.googleusercontent.com'; // identificador de client de Google; buit: no surt l'opció d'entrar-hi
-const VERSION = 7; // si dos mòbils tenen versions diferents, el que va endarrerit es recarrega
+const VERSION = 8; // si dos mòbils tenen versions diferents, el que va endarrerit es recarrega
 const COINS = 2, MAX_COINS = 5, CARD_PRICE = 3, STEAL_SECS = 15; // monedes en començar, màxim, preu d'una carta i segons que té cada equip per robar
 const GOAL = 10, LETTERS = 'BCDFGHJKLMNPRSTVXZ';
 const TEAMS = [['Groc', '#f6b53c', '#7d5200'], ['Rosa', '#ec8fa2', '#a12c4a'], ['Menta', '#7cc4a4', '#1f6b50'], ['Blau', '#7fb2d0', '#1f5b80'], ['Taronja', '#ee7b22', '#9c4207'], ['Lila', '#b79bd0', '#694190']]; // nom, color de fons i color de lletra
@@ -833,7 +839,7 @@ function mqttLink(room, on) { // el servidor públic
 async function connect() {
   if (!window.crypto || !crypto.subtle) { fail('Cal obrir el joc amb una adreça https.'); return; }
   const s = sess; if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-  if (client) { const c = client; client = null; c.end(); }
+  claimTab(); if (client) { const c = client; client = null; c.end(); }
   ready = false;
   const k = await deriveKeys(s.code); if (sess !== s || client) return;
   K = k;
@@ -927,6 +933,15 @@ async function keepAwake() { // que la pantalla no s'apagui sola mentre es juga
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (Date.now() - lastTick > 6000) onWake(); else keepAwake(); } });
 
+/* El mateix navegador amb dues pestanyes faria dos mòbils amb la mateixa identitat, i fins i tot dos amfitrions: mana l'última que s'obre */
+const TAB = Math.random().toString(36).slice(2), tabs = window.BroadcastChannel ? new BroadcastChannel('temacle') : null;
+function claimTab() { if (tabs) tabs.postMessage({ on: TAB }); }
+if (tabs) tabs.onmessage = e => {
+  if (!sess || !e.data || !e.data.on || e.data.on === TAB) return;
+  const S = store.get('sess'), H = store.get('host'); leave(false); // la pestanya nova ho ha de trobar tot tal com era
+  if (S) store.set('sess', S); if (H) store.set('host', H);
+  $('homeErr').textContent = 'La partida continua en una altra pestanya d\'aquest navegador.';
+};
 function fail(msg, gone) { if (gone) store.del('last'); leave(false); $('homeErr').textContent = msg; }
 const here = p => isPhone(p) && !p.off && !p.z; // té mòbil, no ha sortit i respon
 function away(id) { const p = G.players.find(x => x.id === id); if (!p) return; if (G.phase === 'lobby') G.players = G.players.filter(x => x !== p); else p.off = true; if (p.tv && G.set.snd === 'tv' && !G.players.some(x => x.tv && !x.off)) G.set.snd = 'all'; }
