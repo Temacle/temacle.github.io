@@ -1804,7 +1804,7 @@ async function startSolo(mode, nova) {
   } catch (e) { $('sErr').textContent = 'No s\'ha pogut començar. Comprova la connexió i torna-ho a provar.'; paintSolo(); } finally { $('sNova').disabled = false; }
 }
 function takeSolo(g) { // arriba l'estat nou de la partida
-  const s = S; s.g = g; s.busy = false; s.err = '';
+  const s = S; if (!s.g || s.g.ph !== g.ph) scrollTo(0, 0); s.g = g; /* amb moltes cartes, el resultat quedaria fora de la pantalla */ s.busy = false; s.err = '';
   if (!s.xt && [g.cur || g.last.c[0], ...g.tl.map(c => c[0])].some(d => !songOf(d))) { s.xt = 1; s.busy = true; (extLoad = loadExtras()).then(() => { if (S === s) takeSolo(g); }); return; } // potser és una de les aprovades fa poc
   if (!songOf(g.cur || g.last.c[0]) || g.tl.some(c => !songOf(c[0]))) { if (!tabStore.getItem('qa.sol')) { tabStore.setItem('qa.sol', 1); location.reload(); return; } s.err = 'Hi ha una versió nova del joc. Recarrega la pàgina.'; } // la llista de cançons ha canviat
   if (g.ph === 'guess') { s.sel = null; s.limit = Date.now() + g.left; loadSolo(); }
