@@ -918,9 +918,12 @@ const cleanName = n => String(n || '').replace(/\s+/g, ' ').trim().replace(/^equ
 const teamName = (i, own = G && G.names[i]) => own || 'Equip ' + TEAMS[i][0]; // tot sol, com a etiqueta
 const theTeam = (i, own = G && G.names[i]) => own ? 'l\'equip ' + own : 'l\'Equip ' + TEAMS[i][0]; // dins d'una frase: va bé amb qualsevol nom
 const $ = id => document.getElementById(id);
-const store = { get(k) { try { return JSON.parse(localStorage.getItem('quinany.' + k)); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem('quinany.' + k, JSON.stringify(v)); } catch (e) {} },
-  del(k) { try { localStorage.removeItem('quinany.' + k); } catch (e) {} } };
+const shape = (k, v) => /^(hist|extres|solDies)$/.test(k) ? Array.isArray(v) && v.every(x => x && (k !== 'extres' || Array.isArray(x)) && (k !== 'hist' || Array.isArray(x.log) && Array.isArray(x.win) && Array.isArray(x.teams))) : !/^sol\./.test(k) || !!(v && v.g && v.g.tl && v.deck); // una dada malmesa no ha de deixar el joc sense obrir
+const mem = {}; // si el navegador no deixa desar res, es recorda mentre la pàgina és oberta
+const store = { get(k) { try { const v = JSON.parse(k in mem ? mem[k] : localStorage.getItem('quinany.' + k)); return shape(k, v) ? v : null; } catch (e) { return null; } },
+  set(k, v) { const t = JSON.stringify(v); try { localStorage.setItem('quinany.' + k, t); delete mem[k]; } catch (e) { mem[k] = t; } },
+  del(k) { delete mem[k]; try { localStorage.removeItem('quinany.' + k); } catch (e) {} } };
+const tabMem = {}, tabStore = { getItem(k) { try { return sessionStorage.getItem(k); } catch (e) { return k in tabMem ? tabMem[k] : null; } }, setItem(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { tabMem[k] = String(v); } }, removeItem(k) { try { sessionStorage.removeItem(k); } catch (e) { delete tabMem[k]; } } };
 const ME = store.get('id') || (() => { const id = Math.random().toString(36).slice(2, 10); store.set('id', id); return id; })();
 
 /* ====== Estat ======
@@ -1050,7 +1053,7 @@ function onMessage(kind, m) {
   onState();
 }
 function oldVersion(v) {
-  if (v > VERSION && !sessionStorage.getItem('qa.reload' + v)) { sessionStorage.setItem('qa.reload' + v, 1); location.reload(); return; }
+  if (v > VERSION && !tabStore.getItem('qa.reload' + v)) { tabStore.setItem('qa.reload' + v, 1); location.reload(); return; }
   fail('Teniu versions diferents del joc. Recarregueu la pàgina a tots els mòbils.');
 }
 function pub() { // amfitrió: desa, publica (retingut, perquè qui entra tard o recarrega el rebi) i pinta
@@ -1803,7 +1806,7 @@ async function startSolo(mode, nova) {
 function takeSolo(g) { // arriba l'estat nou de la partida
   const s = S; s.g = g; s.busy = false; s.err = '';
   if (!s.xt && [g.cur || g.last.c[0], ...g.tl.map(c => c[0])].some(d => !songOf(d))) { s.xt = 1; s.busy = true; (extLoad = loadExtras()).then(() => { if (S === s) takeSolo(g); }); return; } // potser és una de les aprovades fa poc
-  if (!songOf(g.cur || g.last.c[0]) || g.tl.some(c => !songOf(c[0]))) { if (!sessionStorage.getItem('qa.sol')) { sessionStorage.setItem('qa.sol', 1); location.reload(); return; } s.err = 'Hi ha una versió nova del joc. Recarrega la pàgina.'; } // la llista de cançons ha canviat
+  if (!songOf(g.cur || g.last.c[0]) || g.tl.some(c => !songOf(c[0]))) { if (!tabStore.getItem('qa.sol')) { tabStore.setItem('qa.sol', 1); location.reload(); return; } s.err = 'Hi ha una versió nova del joc. Recarrega la pàgina.'; } // la llista de cançons ha canviat
   if (g.ph === 'guess') { s.sel = null; s.limit = Date.now() + g.left; loadSolo(); }
   else { s.end = 0; au.loop = false; if (navigator.vibrate) try { navigator.vibrate(g.last.ok ? [60, 60, 60] : 350); } catch (e) {} s.at = Date.now(); setTimeout(() => { if (S === s) drawSolo(); }, 720); }
   drawSolo();
@@ -2001,12 +2004,12 @@ $('pF').onsubmit = async e => {
 /* Aprovar-les: només el compte que ha obert l'enllaç secret (#admin=…) */
 function paintAdm() { const n = store.get('adm'); $('goAdm').hidden = n == null || !account(); $('goAdm').textContent = `Aprova cançons (${n || 0})`; }
 function readAdmin() {
-  const m = /^#admin=([\w-]{8,80})$/.exec(location.hash); if (!m) return; sessionStorage.setItem('qa.adm', m[1]); history.replaceState(null, '', location.pathname);
+  const m = /^#admin=([\w-]{8,80})$/.exec(location.hash); if (!m) return; tabStore.setItem('qa.adm', m[1]); history.replaceState(null, '', location.pathname);
   if (account()) claimAdmin(); else { openHist(); toast('Entra amb Google per activar l\'aprovació de cançons.'); }
 }
 async function claimAdmin() {
-  const codi = sessionStorage.getItem('qa.adm'); if (!codi) return;
-  try { takeAdm(await ask('admin', { codi })); sessionStorage.removeItem('qa.adm'); $('hist').hidden = true; openAdm(); } catch (e) { toast(e.message === '403' ? 'Aquest enllaç ja no val.' : 'No s\'ha pogut activar. Torna a obrir l\'enllaç.'); }
+  const codi = tabStore.getItem('qa.adm'); if (!codi) return;
+  try { takeAdm(await ask('admin', { codi })); tabStore.removeItem('qa.adm'); $('hist').hidden = true; openAdm(); } catch (e) { toast(e.message === '403' ? 'Aquest enllaç ja no val.' : 'No s\'ha pogut activar. Torna a obrir l\'enllaç.'); }
 }
 let admList = null;
 function takeAdm(o) { admList = o; store.set('adm', o.pend.length); store.set('extres', o.extres); setExtras(o.extres); paintCount(); paintAdm(); }
