@@ -1621,7 +1621,7 @@ function summary(R) {
 /* Compte de Google, opcional: el mateix historial a tots els aparells. Mana el que diu el servidor un cop ajuntat amb el d'aquí. */
 const account = () => GOOGLE ? store.get('compte') : null;
 async function ask(what, body) {
-  const a = account(), r = await fetch(OWN.replace(/^ws/, 'http').replace(/s\/$/, 'compte/') + what, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(a ? { Authorization: 'Bearer ' + a.t } : {}) }, body: JSON.stringify(body || {}) });
+  const a = account(), r = await fetch(OWN.replace(/^ws/, 'http').replace(/s\/$/, 'compte/') + what, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(a ? { Authorization: 'Bearer ' + a.t } : {}) }, body: JSON.stringify(body || {}), signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined }); // en canviar de xarxa, una petició es pot quedar penjada
   if (r.status === 401 && a) store.del('compte'); // la sessió ha caducat
   if (!r.ok) throw new Error(r.status); return r.json();
 }
@@ -1745,10 +1745,16 @@ async function soloAsk(what, b) {
 const soloBest = () => account() ? prof ? prof.best : 0 : store.get('solBest') || 0;
 const squares = h => [...h].map(x => x === '1' ? '🟩' : x === '2' ? '🟨' : '🟥').join('');
 const half = n => n % 1 ? (n > 1 ? Math.floor(n) : '') + '½' : String(n);
-let soloInfo = null;
-async function openSolo() {
-  closeSolo('solo'); $('sErr').textContent = ''; soloInfo = null; paintSolo(); scrollTo(0, 0);
-  try { const i = await soloAsk('perfil', {}); if (i.adm != null) { store.set('adm', i.adm); paintAdm(); } if (account() && localDia() && !i.dia) i.dia = localDia(); soloInfo = i; } catch (e) { $('sErr').textContent = account() ? 'No puc connectar amb el servidor. Comprova la connexió i torna-ho a provar.' : 'La sessió ha caducat. Torna a entrar amb Google.'; }
+let soloInfo = null, soloTry = 0;
+async function openSolo(e) {
+  const again = e === true;
+  const k = ++soloTry; if (!again) { closeSolo('solo'); $('sErr').textContent = ''; soloInfo = null; paintSolo(); scrollTo(0, 0); }
+  try { const i = await soloAsk('perfil', {}); if (i.adm != null) { store.set('adm', i.adm); paintAdm(); } if (account() && localDia() && !i.dia) i.dia = localDia(); if (k !== soloTry) return; soloInfo = i; if (again) $('sErr').textContent = ''; }
+  catch (e) {
+    if (k !== soloTry) return; $('sErr').textContent = account() ? 'No puc connectar amb el servidor. Ho torno a provar…' : 'La sessió ha caducat. Torna a entrar amb Google.';
+    if (!account()) { prof = null; soloInfo = soloLocal('perfil', {}); } // sense compte es pot jugar igualment
+    else setTimeout(() => { if (k === soloTry && !soloInfo && !$('solo').hidden) openSolo(true); }, 4000); // sense dades no es pot començar: s'hi insisteix fins que torna la connexió
+  }
   paintSolo();
 }
 function paintSolo() {
