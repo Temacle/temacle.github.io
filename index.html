@@ -164,7 +164,11 @@ button.pill{border-color:var(--c)}
 .invite .bigcode{font-size:clamp(28px,11vw,50px);letter-spacing:.12em;margin-right:-.12em}
 #game{display:flex;flex-direction:column}
 .gL{display:contents} .gR{order:1} #more{order:2}
-#goTv{display:none}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 20px;margin-top:20px} .links .quit{margin:0;padding:8px 0}
+#tvBox{display:none;align-items:center;gap:2px}
+#tvI{width:36px;height:36px;margin:-2px 0;padding:0;border:0;background:none;color:var(--mut);font-family:inherit;font-weight:700;font-size:13px;line-height:1;cursor:pointer;display:grid;place-items:center}
+#tvI::before{content:"";grid-area:1/1;width:20px;height:20px;border:1.5px solid currentColor;border-radius:50%} #tvI span{grid-area:1/1}
+.tvT{margin:6px auto 0;max-width:400px;font-size:14px;line-height:1.45;color:var(--mut);text-align:center}
 #sum{margin:0 0 14px} #sum .res i,#hist .res i{font-size:18px;min-width:22px}
 .fact{margin-bottom:10px;line-height:1.3} .fact span{display:block;font-size:14px;color:var(--mut)} .fact b{font-weight:800}
 .heard{list-style:none;padding:0;display:grid;gap:8px;margin-top:8px}
@@ -177,7 +181,7 @@ button.pill{border-color:var(--c)}
 .past{border-bottom:1px solid var(--line);margin:0;padding:8px 0} .past summary small{display:block;font-weight:500;font-size:14px;color:var(--mut);padding-left:18px} .past .res{margin-top:8px}
 /* ordinador i tele: la cançó i els botons a l'esquerra, les cartes a la dreta */
 @media (min-width:900px){
-  #goTv{display:block}
+  #tvBox{display:flex}
   main:has(>#lobby:not([hidden])),main:has(>#game:not([hidden])){max-width:1060px}
   #lobby:not([hidden]){display:grid;grid-template-columns:380px 1fr;gap:56px;align-items:start;padding-top:40px}
   .invite{grid-template-columns:1fr;justify-items:center;gap:14px;position:sticky;top:40px} .invite .sub{grid-column:auto}
@@ -254,10 +258,13 @@ button.pill{border-color:var(--c)}
       <button class="btn sun" id="goNew">Crea una partida</button>
       <button class="btn ghost" id="goJoin">Entra amb un codi</button>
       <button class="btn ghost" id="goSolo">Juga sol</button>
-      <button class="btn ghost" id="goTv">Fes servir aquesta pantalla de tele</button>
+      <div class="links">
       <button class="quit" id="goHist" hidden></button>
-      <button class="quit" id="goIns" style="margin-top:6px" hidden></button>
-      <button class="quit" id="goCards" style="margin-top:6px">Jugueu amb cartes impreses?</button>
+      <button class="quit" id="goIns" hidden></button>
+      <button class="quit" id="goCards">Cartes impreses</button>
+      <span id="tvBox"><button class="quit" id="goTv">Jugar amb la tele</button><button id="tvI" aria-label="Per a què serveix jugar amb la tele?" aria-expanded="false" aria-controls="tvT"><span>i</span></button></span>
+      </div>
+      <p class="tvT" id="tvT" role="status" hidden>Obriu Temacle en un ordinador connectat a la tele. S'hi veuen el marcador i les cartes en gran, i la música sona allà. Cadascú juga des del seu mòbil.</p>
     </div>
     <div class="panel" id="form" hidden>
       <div id="codeBox"><label for="code" id="codeL">Codi de la partida</label>
@@ -1908,6 +1915,7 @@ function setHome(m) {
 }
 $('goNew').onclick = () => { setHome('new'); $('name').focus(); };
 $('goJoin').onclick = () => { setHome('join'); $('code').focus(); };
+$('tvI').onclick = () => { const o = $('tvT').hidden; $('tvT').hidden = !o; $('tvI').setAttribute('aria-expanded', o); };
 $('goTv').onclick = () => { setHome('tv'); $('bNew').focus(); };
 $('goBack').onclick = () => { if (sess && !G) leave(false); setHome('menu'); };
 $('name').onkeydown = e => { if (e.key === 'Enter') $(homeMode === 'new' ? 'bNew' : 'bJoin').click(); };
