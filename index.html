@@ -312,10 +312,10 @@ button.pill{border-color:var(--c)}
 
 <!-- JUGAR SOL -->
 <section id="solo" hidden>
-  <h2 class="say">Juga sol</h2>
+  <h2 class="say" role="heading" aria-level="1">Juga sol</h2>
   <p class="sub">Col·loca cada cançó a la teva línia. Al tercer error, s'acaba. Si dubtes, una pista et diu la dècada i compta com a mig error.</p>
-  <div class="panel" id="sDia"><h3>Repte d'avui</h3><p class="sub" id="sDiaT"></p><div id="sRiv"></div><button class="btn sun" id="sDiaB"></button></div>
-  <div class="panel"><h3>Partida lliure</h3><p class="sub" id="sLliT"></p><button class="btn ghost" id="sLliB"></button><button class="quit" id="sNova" hidden>Comença'n una de nova</button></div>
+  <div class="panel" id="sDia"><h3 role="heading" aria-level="2">Repte d'avui</h3><p class="sub" id="sDiaT"></p><div id="sRiv"></div><button class="btn sun" id="sDiaB"></button></div>
+  <div class="panel"><h3 role="heading" aria-level="2">Partida lliure</h3><p class="sub" id="sLliT"></p><button class="btn ghost" id="sLliB"></button><button class="quit" id="sNova" hidden>Comença'n una de nova</button></div>
   <div class="panel" id="sNiv"></div>
   <div class="two"><button class="btn ghost" id="sRank">🏆 Classificació</button><button class="btn ghost" id="sIns"></button></div>
   <p class="err" id="sErr" role="alert"></p>
@@ -330,7 +330,7 @@ button.pill{border-color:var(--c)}
   <div id="sWin"></div>
   <div class="stage" id="sStage">
     <p class="mark" id="sMark" aria-hidden="true" hidden></p>
-    <p class="say" id="sSay" aria-live="polite"></p>
+    <p class="say" id="sSay" role="heading" aria-level="1" aria-live="polite"></p>
     <p class="why" id="sWhy"></p>
     <div class="reveal" id="sRev" hidden><div class="y" id="sY"></div><div class="t" id="sT"></div><div id="sA"></div></div>
     <div class="music" id="sMus"><button class="disc" id="sPlay" aria-label="Engega o atura la cançó">▶</button><span class="secs" id="sSecs"></span></div>
@@ -388,7 +388,7 @@ button.pill{border-color:var(--c)}
   <div class="panel" id="sum" hidden></div>
   <div class="stage" id="stage">
     <p class="mark" id="mark" aria-hidden="true" hidden></p>
-    <p class="say" id="say"></p>
+    <p class="say" id="say" role="heading" aria-level="1" aria-live="polite"></p>
     <p class="why" id="why"></p>
     <div class="reveal" id="rev" hidden><div class="y" id="rY"></div><div class="t" id="rT"></div><div id="rA"></div></div>
     <div class="res" id="res" hidden></div>
@@ -1386,6 +1386,14 @@ function seg(box, opts, cur, on) {
   box.textContent = '';
   opts.forEach(([v, label]) => { const b = el('button', v === cur ? 'on' : '', label); b.setAttribute('aria-pressed', v === cur); b.onclick = () => on(v); box.append(b); });
 }
+/* Qui juga amb el teclat: en refer les cartes o apagar el botó, el focus es perdria i caldria tornar a començar des de dalt */
+let focusOn = null;
+document.addEventListener('focusin', e => { const b = e.target; focusOn = b.classList.contains('slot') ? b.parentNode.id + ' [data-i="' + b.dataset.i + '"]' : b.id === 'bMain' || b.id === 'sMain' ? b.id : null; });
+document.addEventListener('pointerdown', () => { focusOn = null; });
+function refocus() {
+  const a = document.activeElement; if (!focusOn || (a && a !== document.body && !a.disabled)) return;
+  const b = document.querySelector('#' + focusOn); if (b && !b.disabled && b.offsetParent) b.focus({ preventScroll: true });
+}
 let phaseAt = 0;
 function onState() {
   if (!G) return;
@@ -1528,7 +1536,7 @@ function renderGame() {
   });
   const [say, why, luck] = sayNow(), end = shown && !!G.song;
   $('stage').className = 'stage' + (luck ? luck > 0 ? ' good' : ' bad' : ''); $('mark').hidden = !luck; document.body.classList.toggle('over', shown && !!G.winners); $('mark').className = 'mark' + (luck < 0 ? ' ko' : ''); $('mark').textContent = luck > 0 ? '✓' : '✕';
-  $('say').textContent = say; $('why').textContent = why; $('say').style.color = luck ? '' : TEAMS[stealing ? G.ask : shown && G.thief >= 0 ? G.thief : G.turn][2];
+  if ($('say').textContent !== say) $('say').textContent = say; $('why').textContent = why; $('say').style.color = luck ? '' : TEAMS[stealing ? G.ask : shown && G.thief >= 0 ? G.thief : G.turn][2];
   $('stage').hidden = shown && !G.song && !!G.winners;
   $('timer').hidden = $('secs').hidden = !(guessing || stealing); $('music').hidden = !G.song; $('rev').hidden = !(shown && G.song);
   if (shown && G.song) { const s = SONGS[G.song.i]; $('rY').textContent = s.y; $('rT').textContent = s.t; $('rA').textContent = s.a; }
@@ -1598,7 +1606,7 @@ function renderGame() {
   $('gBar').hidden = m.hidden; // a qui no li toca fer res, no li surt cap botó
   paintHand($('handG')); $('gCode').textContent = 'Codi per entrar: ' + sess.code; $('sndG').hidden = !isHost(); paintSnd($('segA2'));
   $('bQuitG').textContent = quitArmed ? 'Segur? La partida continuarà i hi podràs tornar' : 'Surt de la partida';
-  paintAudio(); tick();
+  paintAudio(); tick(); refocus();
 }
 
 /* ====== Resum de la partida i historial ======
@@ -1847,7 +1855,7 @@ function drawSolo() {
   const m = $('sMain'); m.disabled = !!S.busy;
   if (!end) { const stuck = !S.url && S.err; m.textContent = stuck ? 'Torna-ho a provar' : S.sel == null ? 'Toca on va la cançó' : 'Confirma'; if (!stuck && S.sel == null) m.disabled = true; }
   else { m.textContent = !over ? 'Cançó següent' : S.mode === 'dia' ? 'Comparteix el resultat' : 'Una altra partida'; if (Date.now() - S.at < 700) m.disabled = true; } // un doble toc no s'ha de saltar el resultat
-  tickSolo();
+  tickSolo(); refocus();
 }
 function tickSolo() {
   if (!S || !S.g || S.g.ph !== 'guess') return;
