@@ -53,11 +53,12 @@ const soloDeck = (songs, seed) => songs.map(([d, y]) => [soloHash(seed + ':' + d
 const soloNew = (deck, mode, day, id) => ({ id, mode, day, n: 0, k: 1, tl: [deck[0]], hits: 0, errs: 0, skips: 0, ms: 0, h: '', ph: 'reveal', cur: null, at: 0, last: null });
 const soloCanHint = g => g.ph === 'guess' && !g.hint && g.errs + SOLO.hint < SOLO.errs; // una per cançó, i mai si acabaria la partida
 const soloLate = (g, now) => g.ph === 'guess' && now - g.at > (SOLO.secs + SOLO.grace) * 1000;
+const soloSame = (g, b) => !b.d || b.d === g.cur[0]; // un altre aparell pot haver canviat la cançó mentrestant
 function soloStep(g, deck, what, b, now) { // b.n: la cançó a què es refereix l'acció, perquè repetir-la no compti dos cops
   if (what === 'seguent' && g.ph === 'reveal' && b.n === g.n) { g.cur = deck[g.k++]; g.n++; g.at = now; g.ph = 'guess'; }
   else if (what === 'salta' && g.ph === 'guess' && b.d === g.cur[0] && g.skips < SOLO.skips && g.k < deck.length) { g.skips++; if (g.hint) { g.errs -= SOLO.hint; g.hint = 0; } g.cur = deck[g.k++]; g.at = now; } // sense àudio: se'n posa una altra
-  else if (what === 'pista' && g.ph === 'guess' && b.n === g.n && soloCanHint(g) && !soloLate(g, now)) { g.hint = Math.floor(g.cur[1] / 10) * 10; g.errs += SOLO.hint; } // la dècada, a canvi de mig error
-  else if (what === 'juga' && g.ph === 'guess' && b.n === g.n) {
+  else if (what === 'pista' && g.ph === 'guess' && b.n === g.n && soloSame(g, b) && soloCanHint(g) && !soloLate(g, now)) { g.hint = Math.floor(g.cur[1] / 10) * 10; g.errs += SOLO.hint; } // la dècada, a canvi de mig error
+  else if (what === 'juga' && g.ph === 'guess' && b.n === g.n && soloSame(g, b)) {
     const y = g.cur[1], n = g.tl.length, s = !soloLate(g, now) && Number.isInteger(b.s) && b.s >= 0 && b.s <= n ? b.s : null;
     const ok = s != null && (s === 0 || g.tl[s - 1][1] <= y) && (s === n || y <= g.tl[s][1]), at = ok ? s : g.tl.filter(c => c[1] < y).length;
     g.ms += Math.max(0, Math.min(now - g.at, SOLO.secs * 1000)); g.last = { c: g.cur, s, ok, at }; g.h += ok ? g.hint ? '2' : '1' : '0'; g.hint = 0; // 2: encertada amb pista

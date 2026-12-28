@@ -1138,6 +1138,7 @@ function smallestTeam() { const c = Array(G.set.nT).fill(0); G.players.forEach(p
 function newGame(name, tv) {
   G = { v: VERSION, gid: Math.random().toString(36).slice(2), ep: 1, host: ME, phase: 'lobby', names: [], set: { nT: 2, secs: 60, live: true, snd: tv ? 'tv' : 'all', coins: true }, used: [], log: [], players: [{ id: ME, n: name, t: tv ? -1 : 0, tv }], teams: [], turn: 0, ask: -1, thief: -1, named: 0, round: 0, song: null, endsAt: 0, winners: null };
 }
+const freeName = (n, id) => { let m = n, k = 2; while (G.players.some(p => p.id !== id && p.n === m)) m = n.slice(0, 13) + ' ' + k++; return m; }; // dues Maries: Maria i Maria 2
 function onAction(a) {
   if (!G || !a || !a.id) return;
   let p = G.players.find(x => x.id === a.id); heard[a.id] = Date.now();
@@ -1147,6 +1148,7 @@ function onAction(a) {
   if (a.t === 'join') {
     const n = String(a.n || 'Algú').slice(0, 16), was = !!p && !!p.tv === !!a.tv && !p.off; // was: només ha recuperat la connexió
     if (p && !!p.tv === !!a.tv) { p.n = n; p.off = false; } else { G.players = G.players.filter(x => x !== p); p = { id: a.id, n, t: a.tv ? -1 : smallestTeam(), tv: !!a.tv }; G.players.push(p); }
+    p.n = freeName(n, p.id);
     if (a.tv && !was) G.set.snd = 'tv';
     pub();
     if (!a.tv && me() && me().tv) handTo(a.id); // una tele no mana: el primer mòbil que entra fa d'amfitrió
@@ -1702,11 +1704,12 @@ const soloDeck = (songs, seed) => songs.map(([d, y]) => [soloHash(seed + ':' + d
 const soloNew = (deck, mode, day, id) => ({ id, mode, day, n: 0, k: 1, tl: [deck[0]], hits: 0, errs: 0, skips: 0, ms: 0, h: '', ph: 'reveal', cur: null, at: 0, last: null });
 const soloCanHint = g => g.ph === 'guess' && !g.hint && g.errs + SOLO.hint < SOLO.errs; // una per cançó, i mai si acabaria la partida
 const soloLate = (g, now) => g.ph === 'guess' && now - g.at > (SOLO.secs + SOLO.grace) * 1000;
+const soloSame = (g, b) => !b.d || b.d === g.cur[0]; // un altre aparell pot haver canviat la cançó mentrestant
 function soloStep(g, deck, what, b, now) { // b.n: la cançó a què es refereix l'acció, perquè repetir-la no compti dos cops
   if (what === 'seguent' && g.ph === 'reveal' && b.n === g.n) { g.cur = deck[g.k++]; g.n++; g.at = now; g.ph = 'guess'; }
   else if (what === 'salta' && g.ph === 'guess' && b.d === g.cur[0] && g.skips < SOLO.skips && g.k < deck.length) { g.skips++; if (g.hint) { g.errs -= SOLO.hint; g.hint = 0; } g.cur = deck[g.k++]; g.at = now; } // sense àudio: se'n posa una altra
-  else if (what === 'pista' && g.ph === 'guess' && b.n === g.n && soloCanHint(g) && !soloLate(g, now)) { g.hint = Math.floor(g.cur[1] / 10) * 10; g.errs += SOLO.hint; } // la dècada, a canvi de mig error
-  else if (what === 'juga' && g.ph === 'guess' && b.n === g.n) {
+  else if (what === 'pista' && g.ph === 'guess' && b.n === g.n && soloSame(g, b) && soloCanHint(g) && !soloLate(g, now)) { g.hint = Math.floor(g.cur[1] / 10) * 10; g.errs += SOLO.hint; } // la dècada, a canvi de mig error
+  else if (what === 'juga' && g.ph === 'guess' && b.n === g.n && soloSame(g, b)) {
     const y = g.cur[1], n = g.tl.length, s = !soloLate(g, now) && Number.isInteger(b.s) && b.s >= 0 && b.s <= n ? b.s : null;
     const ok = s != null && (s === 0 || g.tl[s - 1][1] <= y) && (s === n || y <= g.tl[s][1]), at = ok ? s : g.tl.filter(c => c[1] < y).length;
     g.ms += Math.max(0, Math.min(now - g.at, SOLO.secs * 1000)); g.last = { c: g.cur, s, ok, at }; g.h += ok ? g.hint ? '2' : '1' : '0'; g.hint = 0; // 2: encertada amb pista
@@ -1810,7 +1813,7 @@ async function loadSolo() {
 async function soloDo(what, b) {
   const s = S; if (!s || s.busy) return; s.busy = true; drawSolo();
   try {
-    const o = await soloAsk(what, { mode: s.mode, id: s.g.id, n: s.g.n, ...b }); if (S !== s) return;
+    const o = await soloAsk(what, { mode: s.mode, id: s.g.id, n: s.g.n, d: s.g.cur, ...b }); if (S !== s) return;
     if (what === 'pista' && o.g && o.g.cur === s.g.cur && o.g.ph === 'guess') { s.g = o.g; s.busy = false; s.err = ''; drawSolo(); return; } // la cançó continua sonant
     if (o.g) { const quick = s.end ? SOLO.secs * 1000 - (s.end - Date.now()) : Infinity; takeSolo(o.g); if (what === 'juga') insOfSolo(o.g, quick, o.ratxa); } else openSolo(); // la partida s'ha continuat en un altre aparell
   } catch (e) { if (S !== s) return; if (s.srv && !account()) { openSolo(); return; } s.busy = false; s.retry = Date.now() + 3000; s.err = 'Sense connexió. Torna-ho a provar.'; drawSolo(); }
@@ -2090,7 +2093,7 @@ $('bMain').onclick = () => {
 };
 $('bStart').onclick = () => { if (isHost() && ready) startGame(); };
 $('bShuffle').onclick = () => { shuffle(G.players.filter(p => !p.tv)).forEach((p, i) => p.t = i % G.set.nT); pub(); };
-$('bAdd').onclick = () => { const n = $('addName').value.trim(); if (!n) return; G.players.push({ id: 'x_' + Math.random().toString(36).slice(2, 8), n: n.slice(0, 16), t: smallestTeam() }); $('addName').value = ''; pub(); };
+$('bAdd').onclick = () => { const n = $('addName').value.trim(); if (!n) return; G.players.push({ id: 'x_' + Math.random().toString(36).slice(2, 8), n: freeName(n.slice(0, 16)), t: smallestTeam() }); $('addName').value = ''; pub(); };
 $('addName').onkeydown = e => { if (e.key === 'Enter') $('bAdd').click(); };
 function quit() {
   if (!quitArmed) { quitArmed = true; if (G) onState(); setTimeout(() => { quitArmed = false; if (G) onState(); }, 3000); return; }
