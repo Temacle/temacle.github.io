@@ -39,6 +39,15 @@ h2{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)
 #codeBox label{margin-bottom:8px}
 #bBack{margin-bottom:12px}
 #form .quit{margin:4px auto 0}
+.lp{width:min(62vw,260px);aspect-ratio:1;border-radius:50%;margin:0 auto 28px;animation:spin 4s linear infinite paused;
+  background:radial-gradient(circle,var(--bg) 0 3%,var(--sun) 3.6% 24%,#0b0718 24.6% 26%,transparent 26.4%),
+    conic-gradient(from 20deg,transparent 0 8%,rgba(255,255,255,.16) 12%,transparent 17% 50%,transparent 58%,rgba(255,255,255,.16) 62%,transparent 67%),
+    repeating-radial-gradient(circle,#0b0718 0 3px,#1a1233 3.6px 5px)}
+.lp.on{animation-play-state:running}
+#card{padding-top:56px;text-align:center}
+#card h3{font-size:30px;line-height:1.1;font-weight:800;text-wrap:balance}
+#card .btn{margin-top:14px} #card .sub{min-height:3em} #card .quit{margin:18px auto 0}
+#cVid{width:100%;aspect-ratio:1;object-fit:cover;border-radius:20px;background:#000}
 .learn{border-top:1px solid var(--line);margin-top:20px;padding-bottom:20px}
 .demo #dQ{font-weight:800;font-size:20px;line-height:1.25;margin-bottom:12px}
 .demo .slot{padding:13px}
@@ -155,6 +164,22 @@ button.pill{border-color:var(--c)}
 </div>
 <button class="btn sun" id="bSnd" style="margin-top:16px" hidden>🔊 Activa el so</button>
 
+<!-- CARTES IMPRESES -->
+<section id="card" hidden>
+  <div id="cBody">
+    <div class="lp" id="cDisc" aria-hidden="true"></div>
+    <h3 id="cT" aria-live="polite"></h3><p class="sub" id="cD"></p>
+    <button class="btn sun" id="cPlay" hidden></button>
+    <button class="btn sun" id="cScan">Escaneja una carta</button>
+    <button class="quit" id="cHome">Ves a l'inici</button>
+  </div>
+  <div id="cCam" hidden>
+    <video id="cVid" playsinline muted></video>
+    <p class="sub">Enfoca el QR de la carta.</p><p class="small" id="cErr" role="alert"></p>
+    <button class="btn ghost" id="cStop">Cancel·la</button>
+  </div>
+</section>
+
 <!-- INICI -->
 <section id="home">
   <div class="deco" aria-hidden="true"><div class="vinyl"></div></div>
@@ -165,6 +190,7 @@ button.pill{border-color:var(--c)}
     <div id="menu">
       <button class="btn sun" id="goNew">Crea una partida</button>
       <button class="btn ghost" id="goJoin">Entra amb un codi</button>
+      <button class="quit" id="goCards" style="margin-top:6px">Jugueu amb cartes impreses?</button>
     </div>
     <div class="panel" id="form" hidden>
       <div id="codeBox"><label for="code">Codi de la partida</label>
@@ -272,87 +298,183 @@ button.pill{border-color:var(--c)}
    L'últim camp és el número de la cançó a Deezer (deezer.com/track/NÚMERO) i és opcional: si falta, es busca pel nom.
    Si canvies la llista, apuja VERSION. ====== */
 const RAW = `
+Josefina Bugatto|Pregària de Francina|1930|143664136
+Carles Vives|Evocació al Pirineu|1930|143664138
+Remei Margarit|La tia i el gos|1962|3220244041
+Delfí Abella|Cap a futbol|1962|3266722311
+Josep Maria Espinàs|El paraigua|1962|3223609431
 Raimon|Al vent|1963|3238712461
 Raimon|Diguem no|1963|4421828
-Raimon|Veles e vents|1970|4421825
+Raimon|Se'n va anar|1963|3238712421
+Els 4 Gats|Sempre em perdo|1963|3266405941
+Dodó Escolà|Setze jutges|1963|3220261011
+Francesc Pi de la Serra|L'home del carrer|1964|3266486981
+Raimon|D'un temps, d'un país|1964|3238712301
+Els 4 Gats|L'home solter|1964|3266727801
+Raimon|Treballaré el teu cos|1965|3223657671
+Núria Feliu|Gent|1965|3223722091
+Núria Feliu|Anirem tots cap al cel|1965|3239087221
+Maria Cinta|El llimoner|1965|3266485511
+Núria Feliu|L'ombra del teu somriure|1966|3239087111
 Joan Manuel Serrat|Cançó de matinada|1967|3220209971
 Joan Manuel Serrat|Paraules d'amor|1967|1019913
 Joan Manuel Serrat|La tieta|1967|3220210041
-Joan Manuel Serrat|Com ho fa el vent|1969|1019911
 Joan Manuel Serrat|Me'n vaig a peu|1967|3220210051
+Raimon|El país basc|1967|3223657051
+Salomé|Com el vent|1967|3220241711
+Joan Manuel Serrat|Ara que tinc vint anys|1967|1020274
+Joan Manuel Serrat|El drapaire|1967|1019889
+Lluís Llach|L'estaca|1968|3223546061
+Maria del Mar Bonet|Què volen aquesta gent?|1968|2483805
+Ovidi Montllor|La fera ferotge|1968|11113249
+Joan Manuel Serrat|El ball de la civada|1968|1019905
+Joan Manuel Serrat|La presó de Lleida|1968|1020186
+Lluís Llach|Cal que neixin flors a cada instant|1968|3223546001
+Pere Tàpias|La tia Maria|1968|4336146
+Raimon|Sobre la pau|1968|3238721751
+Joan Manuel Serrat|Com ho fa el vent|1969|1019911
+Raimon|Veles e vents|1970|4421825
+La Trinca|Festa major|1970|507845882
+Pau Riba|Noia de porcellana|1970|644959082
+Joan Manuel Serrat|Conillet de vellut|1970|1019994
+Guillermina Motta|Remena, nena|1970|3220188191
+Falsterbo 3|L'estranya joguina|1970|3238578511
+Núria Feliu|La Marieta de l'ull viu|1970|134089316
+Núria Feliu|Les caramelles|1970|134089332
+Maria del Mar Bonet|L'àguila negra|1971|2482870
+Maria del Mar Bonet|Mercè|1971|2482877
+Guillermina Motta|Jo sóc barcelonista|1971|3220238861
+Pau Riba|La lluna, la pruna|1971|3691972252
+Lluís Llach|La gallineta|1972|681531
+La Trinca|Coses de l'idioma|1972|1342501792
 Joan Manuel Serrat|Pare|1973|1019937
 Joan Manuel Serrat|Helena|1973|1019930
-Joan Manuel Serrat|Temps era temps|1980|987379
-Joan Manuel Serrat|Plany al mar|1984|477175342
-Joan Manuel Serrat|Seria fantàstic|1984|583396242
-Lluís Llach|L'estaca|1968|3223546061
-Lluís Llach|La gallineta|1972|681531
+Pere Tàpias|Enriqueta|1973|4342933
+Joan Manuel Serrat|Menuda|1973|1019932
+Joan Manuel Serrat|Cançó per a la meva mestra|1973|1019940
 Lluís Llach|Que tinguem sort|1974|5918761
 Lluís Llach|I si canto trist|1974|681473
+Ovidi Montllor|Homenatge a Teresa|1974|3226393681
+Coral Sant Jordi|Cant del Barça|1974|3223599981
+Raimon|T'adones, amic?|1974|3223662921
+Ara Va de Bo|El gripau blau|1974|3220167501
+Lluís Llach|El jorn dels miserables|1974|681466
+Guillermina Motta|Cançó dels vells amants|1974|3220239221
 Lluís Llach|Ítaca|1975|750136
 Lluís Llach|Abril 74|1975|750157
+Sisa|Qualsevol nit pot sortir el sol|1975|2331259775
+Sisa|El setè cel|1975|2331317885
+Sisa|Maniquí|1975|2331259735
+Esquirols|Fent camí|1975|3223546361
+Esquirols|Arrels|1975|3223546381
+Al Tall|Tio Canya|1976|3220151321
 Lluís Llach|Campanades a morts|1977|5918769
 Lluís Llach|Laura|1977|681457
+Marina Rossell|Si volíeu escoltar|1977|68843779
+Maria del Mar Bonet|Alenar|1977|2483806
+Lluís Llach|Vinyes verdes vora el mar|1977|681459
+Companyia Elèctrica Dharma|Focs de Sant Joan|1977|3220144241
+Rafael Subirachs|Bac de Roda|1977|3238010611
+Joan Isaac|A Margalida|1977|3282533631
+Marina Rossell|La gavina|1978|68845115
+Lluís Llach|Companys, no és això|1978|5868050
+Lluís Llach|Venim del nord, venim del sud|1978|5868047
+Al Tall|La Pepa l'espardenyera|1978|3220148191
 Lluís Llach|País petit|1979|5868061
-Lluís Llach|Amor particular|1984|5868063
-Maria del Mar Bonet|Què volen aquesta gent?|1968|2483805
+Sisa|Han tancat la Rambla|1979|2331290435
+Sisa|El cabaret galàctic|1979|2331290495
+Remigi Palmero|Plens de sol de bon matí|1979|3000775261
+Joan Manuel Serrat|Temps era temps|1980|987379
+Joan Manuel Serrat|És quan dormo que hi veig clar|1980|987382
+Ovidi Montllor|M'aclame a tu|1980|3122115551
+Esquirols|Torna, torna Serrallonga|1980|3223544341
 Maria del Mar Bonet|La balanguera|1981|3220273801
-Ovidi Montllor|La fera ferotge|1968|11113249
-Ovidi Montllor|Homenatge a Teresa|1974|3226393681
-Sisa|Qualsevol nit pot sortir el sol|1975|2331259775
-La Trinca|Festa major|1970|507845882
-Al Tall|Tio Canya|1976|3220151321
+Sisa|La primavera i l'estiu|1981|2331290815
+Lluís Llach|I amb el somriure, la revolta|1982|10332700
+Marina Rossell|Cos meu, recorda|1982|68845899
+Companyia Elèctrica Dharma|La presó del rei de França|1983|3238375401
+Companyia Elèctrica Dharma|Catalluna|1983|3238375441
+Joan Manuel Serrat|Plany al mar|1984|477175342
+Joan Manuel Serrat|Seria fantàstic|1984|583396242
+Lluís Llach|Amor particular|1984|5868063
+Joan Manuel Serrat|Fa vint anys que tinc vint anys|1984|987395
+Lluís Llach|Maremar|1985|5868071
+Lluís Llach|Un núvol blanc|1985|5868074
+Marina Rossell|Barca del temps|1985|68843764
+Tomeu Penya|Mallorquins i catalans|1986|10999331
 Sau|No he nascut per militar|1987|3238319971
-Sau|Boig per tu|1990|3238325401
-Sau|És inútil continuar|1990|3238325331
-Sau|Tren de mitjanit|1991|10114437
+Sau|Deprimit|1987|3219845361
+Sangtraït|El vol de l'home ocell|1988|3238314731
+Port Bo|Vestida de nit|1988|75532821
+Dagoll Dagom|Himne dels pirates|1988|3238498171
 Sopa de Cabra|L'Empordà|1989|78944345
 Sopa de Cabra|El boig de la ciutat|1989|78944242
+Albert Pla|Papa, jo vull ser torero|1989|3223539091
+Els Pets|Vespre|1989|10995529
+Joan Manuel Serrat|Barcelona i jo|1989|1009619
+Sau|Boig per tu|1990|3238325401
+Sau|És inútil continuar|1990|3238325331
+Sau|Encara que siguin de bar|1990|3238325361
+Sau|Envia'm un àngel|1990|3238325351
+Sau|Foc al cos|1990|3238325381
+Sopa de Cabra|Mai trobaràs|1990|78944300
+Sau|Tren de mitjanit|1991|10114437
 Sopa de Cabra|Podré tornar enrere|1991|2978099661
 Sopa de Cabra|Si et quedes amb mi|1991|78944352
-Sopa de Cabra|El far del sud|1998|2976297281
-Sopa de Cabra|Camins|2001|2976297521
-Sopa de Cabra|Cercles|2015|109081298
-Albert Pla|Papa, jo vull ser torero|1989|3223539091
-Sangtraït|El vol de l'home ocell|1988|3238314731
 Els Pets|Tarragona m'esborrona|1991|13426183
-Els Pets|Vespre|1989|10995529
-Els Pets|Munta-t'ho bé|1993|10995409
 Els Pets|S'ha acabat|1991|13426184
-Els Pets|Bon dia|1997|2978099441
+Sangtraït|Somnis entre boires|1991|3238323611
+Brams|La gran sargantana|1991|127484701
+Lax'n'Busto|Miami Beach|1991|11511662
+Els Pets|Munta-t'ho bé|1993|10995409
+Lax'n'Busto|Més que la meva sang|1993|10994500
 Els Pets|Jo vull ser rei|1994|13424247
 Els Pets|Pantalons curts i els genolls pelats|1994|13424253
+Els Pets|No t'enyoro|1994|13424251
+Ja t'ho diré|Si véns|1995|2978099331
+Lax'n'Busto|No vaig triar|1995|10995329
+Els Pets|Bon dia|1997|2978099441
 Els Pets|Una estona de cel|1997|10866253
-Els Pets|Agost|2004|10987404
-Els Pets|Soroll|2004|10987403
+Gossos|Condemnats|1997|2953924051
+Quimi Portet|La Rambla|1997|2570446882
+Adrià Puntí|Ull per ull|1997|3223479181
+Els Pets|Jo sóc el teu amic|1997|10866257
+Obrint Pas|No tingues por|1997|1745702
+Sopa de Cabra|El far del sud|1998|2976297281
+Lax'n'Busto|La meva terra és el mar|1998|10996130
+Sopa de Cabra|Cau el sol|1998|2976297321
 Els Pets|La vida és bonica (però complicada)|1999|11487589
-Els Pets|Blue tack|2013|3214654931
+Antònia Font|Viure sense tu|1999|10999314
+Els Pets|Aquest cony de temps|1999|11487583
+Quimi Portet|La música dels astres|1999|2570335402
 Lax'n'Busto|Trepitja fort|2000|10988493
 Lax'n'Busto|Llença't|2000|10988492
-Antònia Font|Viure sense tu|1999|10999314
+Sopa de Cabra|Camins|2001|2976297521
+Els Pets|Hospital del mar|2001|11129159
 Antònia Font|Alegria|2002|11510216
-Antònia Font|Wa yeah!|2006|11510220
+Obrint Pas|Del sud|2002|1680307
+La Gossa Sorda|Senyor pirotècnic|2003|1153080292
+Lax'n'Busto|Si te'n vas|2003|10994242
+Els Pets|Agost|2004|10987404
+Els Pets|Soroll|2004|10987403
 Antònia Font|Vitamina sol|2004|11510217
 Antònia Font|Astronauta rimador|2004|11510225
-Antònia Font|Batiscafo Katiuscas|2006|11510231
-Antònia Font|Calgary 88|2011|12672268
-Antònia Font|Me sobren paraules|2011|12672262
-Antònia Font|Clint Eastwood|2011|12672266
-Antònia Font|Un minut estroboscòpica|2021|1554790522
 Obrint Pas|La flama|2004|1376216
-Obrint Pas|Seguirem|2011|10446757
+Els Pets|Pau|2004|10987405
+Obrint Pas|Som|2004|1376315
+Mishima|Miquel a l'accés 14|2005|11138543
+Gertrudis|Samarreta|2005|2976569571
+Antònia Font|Wa yeah!|2006|11510220
+Antònia Font|Batiscafo Katiuscas|2006|11510231
 La Troba Kung-Fú|Volant|2006|494589362
-La Gossa Sorda|Senyor pirotècnic|2003|1153080292
-La Gossa Sorda|Camals mullats|2008|3687560
-La Gossa Sorda|Farem saó|2008|3687557
-La Gossa Sorda|Quina calitja|2008|3687564
-La Gossa Sorda|Esbarzers|2014|80912282
+Feliu Ventura|Alacant per interior|2006|1891713
 Gossos|Corren|2007|2957452851
 Mishima|Un tros de fang|2007|853984162
 Mishima|Qui n'ha begut|2007|853984132
-Mishima|Tot torna a començar|2010|853956322
-Mishima|Guspira, estel o carícia|2010|853956402
-Mishima|L'última ressaca|2012|853957672
+Lax'n'Busto|No és massa tard|2007|2956225711
+La Gossa Sorda|Camals mullats|2008|3687560
+La Gossa Sorda|Farem saó|2008|3687557
+La Gossa Sorda|Quina calitja|2008|3687564
 Teràpia de Shock|Sense tu|2008|98636964
 Manel|Al mar!|2008|585317202
 Manel|En la que el Bernat se't troba|2008|585317092
@@ -360,76 +482,129 @@ Manel|Ai, Dolors|2008|585317132
 Manel|Corrandes de la parella estable|2008|585317242
 Manel|Captatio benevolentiae|2008|585317172
 Manel|Ceràmiques Guzmán|2008|585317232
+Lax'n'Busto|Que boig el món|2008|2950962521
+Els Amics de les Arts|Jean-Luc|2009|898824782
+Els Amics de les Arts|4-3-3|2009|898837692
+Els Amics de les Arts|L'home que treballa fent de gos|2009|898824842
+Els Amics de les Arts|Les meves ex i tu|2009|898824802
+Anna Roig i L'ombre de ton chien|Corro sota la pluja|2009|5542917
+Mazoni|Eufòria|2009|3719745
+Mishima|Tot torna a començar|2010|853956322
+Mishima|Guspira, estel o carícia|2010|853956402
+Cesk Freixas|La petita rambla del Poble-sec|2010|651539192
+Txarango|Vola|2010|71928608
+Antònia Font|Calgary 88|2011|12672268
+Antònia Font|Me sobren paraules|2011|12672262
+Antònia Font|Clint Eastwood|2011|12672266
+Obrint Pas|Seguirem|2011|10446757
 Manel|Benvolgut|2011|626844642
 Manel|Aniversari|2011|626844692
 Manel|Boomerang|2011|626844672
 Manel|La cançó del soldadet|2011|626844652
-Manel|Teresa Rampell|2013|1225419772
-Manel|Ai, Yoko|2013|1225446442
-Manel|Desapareixíem lentament|2013|1225446532
-Manel|Sabotatge|2016|1225430942
-Manel|La serotonina|2016|1225459352
-Manel|Per la bona gent|2019|740217862
-Manel|Boy Band|2019|759512062
-Els Amics de les Arts|Jean-Luc|2009|898824782
-Els Amics de les Arts|4-3-3|2009|898837692
-Els Amics de les Arts|L'home que treballa fent de gos|2009|898824842
+Els Catarres|Jenifer|2011|14966842
+Sopa de Cabra|Seguirem somniant|2011|2978099671
+Manel|El gran salt|2011|626844662
+Mishima|L'última ressaca|2012|853957672
 Els Amics de les Arts|Louisiana o els camps de cotó|2012|898822842
 Els Amics de les Arts|Monsieur Cousteau|2012|898822772
-Els Amics de les Arts|Ja no ens passa|2014|898821562
-Els Catarres|Jenifer|2011|14966842
-Els Catarres|Vull estar amb tu|2013|3250733821
-Els Catarres|En peu de guerra|2015|3234557491
-Els Catarres|Invencibles|2013|3250733861
-Els Catarres|Fins que arribi l'alba|2018|3281931571
 Blaumut|Pa amb oli i sal|2012|3238646161
 Blaumut|Bicicletes|2012|3238646071
 Joan Dausà|Jo mai mai|2012|1275561792
 Joan Dausà|Truca'm|2012|1275561802
-Joan Dausà|Com plora el mar|2016|137631277
-Joan Dausà|La gran eufòria|2018|3207271261
 Txarango|Benvinguts|2012|3250714101
 Txarango|Amagada primavera|2012|3250714121
 Txarango|La dansa del vestit|2012|3250714231
+Oques Grasses|Cul|2012|3262182861
+Els Amics de les Arts|Carnaval|2012|898822882
+Els Amics de les Arts|Ciència-ficció|2012|898822912
+Els Catarres|Tintín|2012|21234701
+Sílvia Pérez Cruz|Pare meu|2012|2216653697
+Els Pets|Blue tack|2013|3214654931
+Manel|Teresa Rampell|2013|1225419772
+Manel|Ai, Yoko|2013|1225446442
+Manel|Desapareixíem lentament|2013|1225446532
+Els Catarres|Vull estar amb tu|2013|3250733821
+Els Catarres|Invencibles|2013|3250733861
+Blaumut|El turista|2013|3238541611
+Oques Grasses|Passos importants|2013|3262182831
+Aspencat|Quan caminàvem|2013|599847482
+La Gossa Sorda|Esbarzers|2014|80912282
+Els Amics de les Arts|Ja no ens passa|2014|898821562
 Txarango|Músic de carrer|2014|3250734201
 Txarango|Compta amb mi|2014|3250734221
 Txarango|Som un riu|2014|3250734251
+Zoo|Estiu|2014|3246924011
+Zoo|Vull|2014|3246924001
+Zoo|Imperfeccions|2014|3246924041
+Sopa de Cabra|Cercles|2015|109081298
+Els Catarres|En peu de guerra|2015|3234557491
+Doctor Prats|Rockamboleska|2015|3417845331
+Smoking Souls|Nit salvatge|2015|116807874
+El Diluvi|I tu, sols tu|2015|3266403051
+Manel|Sabotatge|2016|1225430942
+Manel|La serotonina|2016|1225459352
+Joan Dausà|Com plora el mar|2016|137631277
+Buhos|Barcelona s'il·lumina|2016|2950758591
+Joan Rovira|Lo meu riu|2016|118294552
+Roba Estesa|Les criades|2016|371584831
 Txarango|Una lluna a l'aigua|2017|3234556431
 Txarango|Agafant l'horitzó|2017|3261446751
-Zoo|Estiu|2014|3246924011
 Zoo|Correfoc|2017|3246924321
-Zoo|Llepolies|2021|3255587181
-Zoo|Avant|2021|3255320041
-Doctor Prats|Rockamboleska|2015|3417845331
+Doctor Prats|Les nits no moren mai|2017|2955955771
+Els Amics de les Arts|El seu gran hit|2017|1649170292
+Els Catarres|Fins que arribi l'alba|2018|3281931571
+Joan Dausà|La gran eufòria|2018|3207271261
 Doctor Prats|Caminem lluny|2018|2915626091
-Buhos|Barcelona s'il·lumina|2016|2950758591
 Buhos|Volcans|2018|2955956031
-Oques Grasses|Cul|2012|3262182861
+Els Pets|La vida és molt avorrida sense el teu cos|2018|544605442
+Txarango|Tanca els ulls|2018|3262917251
+Judit Neddermann|Vinc d'un poble|2018|455347252
+Manel|Per la bona gent|2019|740217862
+Manel|Boy Band|2019|759512062
 Oques Grasses|Sta guai|2019|3250717211
 Oques Grasses|In the night|2019|3250714091
 Oques Grasses|Serem ocells|2019|3250729481
-Oques Grasses|Sort de tu|2024|3263691761
 Oques Grasses|John Brown|2019|3250729551
-Oques Grasses|Bye bye|2021|3234569941
 Oques Grasses|Inevitable|2019|3250729581
-Oques Grasses|La gent que estimo|2021|3234560321
-Oques Grasses|Elefants|2021|3234560241
-Oques Grasses|Petar-ho|2021|3234560331
 Rosalía|Milionària|2019|705789712
 Ginestà|Estimar-te com la terra|2019|692893232
 Miki Núñez|Escriurem|2019|750077382
+Buhos|Connectats|2019|2915661041
+La Fúmiga|Mediterrània|2019|3250731151
+Suu|Tant de bo|2019|3250706371
+Stay Homas|Les merdes|2020|1148120562
+Antònia Font|Un minut estroboscòpica|2021|1554790522
+Zoo|Llepolies|2021|3255587181
+Zoo|Avant|2021|3255320041
+Oques Grasses|Bye bye|2021|3234569941
+Oques Grasses|La gent que estimo|2021|3234560321
+Oques Grasses|Elefants|2021|3234560241
+Oques Grasses|Petar-ho|2021|3234560331
+La Fúmiga|Ja no fa mal|2021|3234558901
+Triquell|Jugular|2022|3261491221
+The Tyets|Bailoteo|2022|2005158487
+Lildami|Supermercat|2022|3261209631
 The Tyets|Coti x Coti|2023|2143798567
+Mama Dousha|Rikiti|2023|2257370217
+Figa Flawas|Mussegu|2023|3261902361
+The Tyets|Olívia|2023|2149463937
+Julieta|Enamorada de tu|2023|2423167225
+Oques Grasses|Sort de tu|2024|3263691761
 The Tyets|Sushi poke|2024|3287585841
 Figa Flawas|La Marina sta morena|2024|3264997071
-Triquell|Jugular|2022|3261491221
-Mama Dousha|Rikiti|2023|2257370217
+Sexenni|La faràndula|2024|3239241551
+Mushkaa|SexeSexy|2024|2724557622
+Sexenni|Mòbil, claus i cartera|2025|3243083191
+Figa Flawas|A la fresca|2025|3426693231
+Mama Dousha|Ha valgut la pena|2025|3254062401
+Sexenni|Persiana baixada|2026|3848942971
 `;
 const SONGS = RAW.trim().split('\n').map(l => { const [a, t, y, d] = l.split('|'); return { a, t, y: +y, d }; });
 
 /* ====== Configuració ====== */
 // Servidor de missatges (MQTT públic i gratuït). Es pot canviar per un de propi.
 const BROKER = new URLSearchParams(location.search).get('broker') || 'wss://broker.emqx.io:8084/mqtt';
-const VERSION = 3; // si dos mòbils tenen versions diferents, el que va endarrerit es recarrega
+const VERSION = 4; // si dos mòbils tenen versions diferents, el que va endarrerit es recarrega
 const COINS = 2, MAX_COINS = 5, CARD_PRICE = 3, STEAL_SECS = 15; // monedes en començar, màxim, preu d'una carta i segons que té cada equip per robar
 const GOAL = 10, LETTERS = 'BCDFGHJKLMNPRSTVXZ';
 const TEAMS = [['Groc', '#ffd23f'], ['Rosa', '#ff7aa8'], ['Menta', '#2ee6c5'], ['Blau', '#6fb1ff'], ['Taronja', '#ff9f43'], ['Lila', '#c79bff']];
@@ -743,7 +918,7 @@ const soundHere = () => !G || G.set.snd !== 'host' || isHost();
 const hasSong = () => !!G && G.phase !== 'lobby' && G.phase !== 'loading' && !!G.song && soundHere();
 function play() { return au.play().then(() => { audioOk = true; paintAudio(); }, () => paintAudio()); }
 function tryPlay() { if (!muted && hasSong()) play(); }
-function unlock() { if (audioOk) return; if (hasSong()) { tryPlay(); return; } au.src = SILENCE; play(); }
+function unlock() { if (audioOk || cardMode) return; if (hasSong()) { tryPlay(); return; } au.src = SILENCE; play(); }
 document.addEventListener('click', e => { if (!e.target.closest('#bPlay,#bSnd')) unlock(); }, true);
 $('bSnd').onclick = () => { muted = false; store.set('muted', false); unlock(); paintAudio(); };
 $('bPlay').onclick = () => { if (!hasSong()) return; muted = !au.paused; store.set('muted', muted); if (muted) au.pause(); else play(); paintAudio(); };
@@ -756,9 +931,62 @@ function paintAudio() {
   $('hint').textContent = !hasSong() && here ? '' : !here ? 'La cançó sona al mòbil de l\'amfitrió.' : G.phase !== 'guess' ? '' : muted ? 'Tens el so apagat en aquest mòbil.' : au.paused ? 'Toca ▶ per sentir la cançó.' : '';
 }
 
+/* ====== Cartes impreses ======
+   Cada carta porta un QR cap a ?c=CODI. El codi amaga l'identificador de Deezer, de manera que les cartes
+   continuen valent encara que la llista de cançons canviï. No canviïs mai aquesta fórmula ni l'adreça. */
+const cardId = code => { const n = (parseInt(code, 36) - 4242) / 37; return /^[0-9a-z]{4,10}$/i.test(code) && Number.isInteger(n) && n > 0 ? String(n) : null; };
+const cardOf = text => { const m = /[?&]c=([0-9a-z]+)/i.exec(text); return m && cardId(m[1]); };
+let cardMode = false, cardTok = 0, cam = null;
+const cardSay = (t, d) => { $('cT').textContent = t; $('cD').textContent = d; };
+function paintCard() {
+  const on = !au.paused && !!au.dataset.url, has = !!au.dataset.url;
+  $('cPlay').hidden = !has; $('cPlay').textContent = on ? '❚❚ Atura' : au.currentTime > 0 && !au.ended ? '▶ Continua' : au.ended ? '↻ Torna-la a sentir' : '▶ Escolta la cançó';
+  $('cDisc').classList.toggle('on', on);
+  if (has) cardSay(on ? 'Quin any és aquest temacle?' : au.ended ? 'S\'ha acabat el fragment' : 'Carta a punt', on || au.ended ? 'Digueu on va i gireu la carta per veure si ho heu encertat.' : 'Toca el botó per sentir-la.');
+}
+async function loadCard(id, auto) {
+  const t = ++cardTok; au.pause(); delete au.dataset.url; $('cPlay').hidden = true; $('cScan').textContent = 'Escaneja una altra carta';
+  $('cScan').className = 'btn ghost'; cardSay('Buscant la cançó…', '');
+  const url = await findPreview(SONGS.find(s => s.d === id) || { d: id, a: '', t: '' });
+  if (t !== cardTok) return;
+  if (!url) { cardSay('No he trobat l\'àudio', 'Mira si tens connexió i torna-ho a provar, o agafa una altra carta.'); return; }
+  au.dataset.url = au.src = url; paintCard(); if (auto) au.play().catch(() => {});
+}
+function camOff() { if (cam) { cam.getTracks().forEach(t => t.stop()); cam = null; } $('cCam').hidden = true; $('cBody').hidden = false; }
+async function scan() {
+  cardTok++; au.pause(); delete au.dataset.url; au.src = SILENCE; au.play().catch(() => {}); // el toc deixa l'altaveu activat per a la carta següent
+  $('cPlay').hidden = true; cardSay('Obrint la càmera…', '');
+  try {
+    if (!window.jsQR) await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'jsqr.min.js'; s.onload = ok; s.onerror = ko; document.head.append(s); });
+    cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+  } catch (e) { cardSay('No puc obrir la càmera', 'Dona-hi permís, o escaneja la carta amb la càmera normal del mòbil.'); return; }
+  const v = $('cVid'), cv = document.createElement('canvas'), x = cv.getContext('2d', { willReadFrequently: true }), mine = cam;
+  v.srcObject = cam; $('cBody').hidden = true; $('cCam').hidden = false; $('cErr').textContent = ''; await v.play().catch(() => {});
+  const look = () => {
+    if (cam !== mine) return;
+    if (v.videoWidth) {
+      const k = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight)); cv.width = v.videoWidth * k; cv.height = v.videoHeight * k;
+      x.drawImage(v, 0, 0, cv.width, cv.height);
+      const q = jsQR(x.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'dontInvert' });
+      if (q && q.data) { const id = cardOf(q.data); if (id) { camOff(); loadCard(id, true); return; } $('cErr').textContent = 'Aquest QR no és d\'una carta de Temacle.'; }
+    }
+    setTimeout(look, 120);
+  };
+  look();
+}
+function openPrinted(id) {
+  cardMode = true; show('card'); keepAwake();
+  if (id) loadCard(id, false); else { cardSay('Escaneja una carta', 'La cançó sonarà sense que es vegi quina és.'); $('cPlay').hidden = true; }
+}
+for (const e of ['play', 'pause', 'ended']) au.addEventListener(e, () => { if (cardMode && au.dataset.url) paintCard(); });
+$('cPlay').onclick = () => { if (au.paused) au.play().catch(() => {}); else au.pause(); };
+$('cScan').onclick = scan;
+$('cStop').onclick = () => { camOff(); openPrinted(null); $('cScan').className = 'btn sun'; };
+$('cHome').onclick = () => { cardTok++; camOff(); au.pause(); au.removeAttribute('src'); delete au.dataset.url; location.href = location.pathname; };
+
 /* ====== Pintar ====== */
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
-function show(id) { for (const s of ['home', 'lobby', 'game']) $(s).hidden = s !== id; }
+function show(id) { for (const s of ['home', 'lobby', 'game', 'card']) $(s).hidden = s !== id; }
 function slotLabel(tl, i) {
   const n = tl.length, y = k => SONGS[tl[k]].y;
   return i === 0 ? `abans del ${y(0)}` : i === n ? `després del ${y(n - 1)}` : y(i - 1) === y(i) ? `el ${y(i)}` : `entre el ${y(i - 1)} i el ${y(i)}`;
@@ -1026,8 +1254,11 @@ $('count').textContent = `${SONGS.length} cançons, del ${Math.min(...SONGS.map(
 $('name').value = store.get('name') || '';
 if (/^#[A-Za-z]{4}$/.test(location.hash)) { setHome('join'); $('code').value = location.hash.slice(1).toUpperCase(); } else setHome('menu');
 demo();
-// reprèn la partida si s'ha recarregat la pàgina
-const old = store.get('sess');
+$('goCards').onclick = () => openPrinted(null);
+const cardQ = new URLSearchParams(location.search).get('c');
+if (cardQ !== null) { const id = cardId(cardQ); openPrinted(id); if (!id) cardSay('Aquesta carta no és vàlida', 'Prova d\'escanejar-la una altra vegada.'); }
+// reprèn la partida si s'ha recarregat la pàgina (si ve d'una carta impresa, no)
+const old = cardMode ? null : store.get('sess');
 if (old && old.code) {
   sess = old; const h = store.get('host');
   if (h && h.host === ME && h.v === VERSION) { G = h; stale = true; onState(); }
