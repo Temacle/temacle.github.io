@@ -222,7 +222,7 @@ button.pill{border-color:var(--c)}
   <div class="deco" aria-hidden="true"></div>
   <div class="hero">
     <h1>Temacle</h1>
-    <p class="tag">Quin any és aquest temacle?</p>
+    <p class="tag">De quin any és aquest temacle?</p>
     <button class="btn sun" id="bBack" hidden></button>
     <div id="menu">
       <button class="btn sun" id="goNew">Crea una partida</button>
@@ -1055,7 +1055,7 @@ function paintCard() {
   const on = !au.paused && !!au.dataset.url, has = !!au.dataset.url;
   $('cPlay').hidden = !has; $('cPlay').textContent = on ? '❚❚ Atura' : au.currentTime > 0 && !au.ended ? '▶ Continua' : au.ended ? '↻ Torna-la a sentir' : '▶ Escolta la cançó';
   $('cDisc').classList.toggle('on', on);
-  if (has) cardSay(on ? 'Quin any és aquest temacle?' : au.ended ? 'S\'ha acabat el fragment' : 'Carta a punt', on || au.ended ? 'Digueu on va i gireu la carta per veure si ho heu encertat.' : 'Toca el botó per sentir-la.');
+  if (has) cardSay(on ? 'De quin any és aquest temacle?' : au.ended ? 'S\'ha acabat el fragment' : 'Carta a punt', on || au.ended ? 'Digueu on va i gireu la carta per veure si ho heu encertat.' : 'Toca el botó per sentir-la.');
 }
 async function loadCard(id, auto) {
   const t = ++cardTok; au.pause(); delete au.dataset.url; $('cPlay').hidden = true; $('cScan').textContent = 'Escaneja una altra carta';
