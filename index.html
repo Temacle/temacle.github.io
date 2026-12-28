@@ -15,14 +15,42 @@
   --disp:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 *{box-sizing:border-box;margin:0}
-body{background:radial-gradient(120% 60% at 50% 0%,#2b2060 0%,var(--bg) 60%) fixed var(--bg);color:var(--ink);
+html{overflow-x:clip}
+body{overflow-x:clip;background:radial-gradient(120% 60% at 50% 0%,#2b2060 0%,var(--bg) 60%) fixed var(--bg);color:var(--ink);
   font:500 16px/1.45 var(--disp);-webkit-tap-highlight-color:transparent;padding:0 16px 110px;min-height:100vh}
 main{max-width:520px;margin:0 auto}
 button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
 button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
-h1{font-weight:800;font-size:clamp(44px,15vw,72px);line-height:.9;letter-spacing:-.03em}
+h1{font-weight:800;font-size:clamp(56px,20vw,104px);line-height:.9;letter-spacing:-.04em}
 h1 em{font-style:normal;color:var(--sun)}
 h2{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:24px 0 10px;font-weight:800}
+.deco{position:absolute;top:0;left:50%;width:100vw;height:460px;transform:translateX(-50%);overflow:hidden;z-index:-1}
+.vinyl{position:absolute;top:-120px;right:-130px;width:340px;height:340px;border-radius:50%;animation:spin 9s linear infinite;
+  background:radial-gradient(circle,var(--bg) 0 3%,var(--sun) 3.6% 16%,#0b0718 16.6% 18%,transparent 18.4%),
+    conic-gradient(from 20deg,transparent 0 8%,rgba(255,255,255,.16) 12%,transparent 17% 50%,transparent 58%,rgba(255,255,255,.16) 62%,transparent 67%),
+    repeating-radial-gradient(circle,#0b0718 0 3px,#1a1233 3.6px 5px)}
+@keyframes spin{to{transform:rotate(1turn)}}
+#home{position:relative;z-index:0}
+.hero{padding:132px 0 0}
+.tag{font-weight:800;font-size:22px;line-height:1.2;margin:14px 0 26px}
+#menu,#form{display:grid;gap:12px}
+#form{margin-top:0}
+#form label{display:block;font-weight:800;margin-bottom:-4px}
+#codeBox label{margin-bottom:8px}
+#bBack{margin-bottom:12px}
+#form .quit{margin:4px auto 0}
+.learn{border-top:1px solid var(--line);margin-top:20px;padding-bottom:20px}
+.demo #dQ{font-weight:800;font-size:20px;line-height:1.25;margin-bottom:12px}
+.demo .slot{padding:13px}
+.dR{font-weight:800;margin-top:12px;min-height:1.5em}
+@media (min-width:900px){
+  main:has(>#home:not([hidden])){max-width:980px}
+  #home{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:start;padding-top:90px}
+  #home[hidden]{display:none}
+  .hero{padding-top:70px}
+  .learn{border:0;margin:0;padding-top:46px}
+  .vinyl{width:560px;height:560px;top:-250px;left:calc(50% - 760px);right:auto}
+}
 .sub{color:var(--mut);margin-top:10px}
 .small{font-size:14px}
 .btn{display:block;width:100%;padding:16px 18px;border-radius:16px;font-weight:800;font-size:18px;text-align:center}
@@ -129,25 +157,36 @@ button.pill{border-color:var(--c)}
 
 <!-- INICI -->
 <section id="home">
-  <div style="padding:44px 0 8px">
+  <div class="deco" aria-hidden="true"><div class="vinyl"></div></div>
+  <div class="hero">
     <h1>Tema<em>cle</em></h1>
-    <p style="font-weight:800;font-size:20px;margin-top:12px">Quin any és aquest temacle?</p>
-    <p class="sub">Sona una cançó en català i l'heu de col·locar per ordre d'any. El primer equip amb 10 cartes guanya.</p>
-  </div>
-  <button class="btn sun" id="bBack" style="margin-top:16px" hidden></button>
-  <div class="panel">
-    <input type="text" id="name" maxlength="16" placeholder="El teu nom" autocomplete="off" aria-label="El teu nom">
-    <button class="btn sun" id="bNew" style="margin-top:12px">Crea una partida</button>
-  </div>
-  <div class="panel">
-    <div class="row" style="flex-wrap:nowrap">
-      <input type="text" class="code" id="code" maxlength="4" placeholder="Codi" autocomplete="off" autocapitalize="characters" aria-label="Codi de la partida">
-      <button class="btn ghost" id="bJoin" style="width:auto">Entra</button>
+    <p class="tag">Quin any és aquest temacle?</p>
+    <button class="btn sun" id="bBack" hidden></button>
+    <div id="menu">
+      <button class="btn sun" id="goNew">Crea una partida</button>
+      <button class="btn ghost" id="goJoin">Entra amb un codi</button>
+    </div>
+    <div class="panel" id="form" hidden>
+      <div id="codeBox"><label for="code">Codi de la partida</label>
+        <input type="text" class="code" id="code" maxlength="4" placeholder="····" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+      <label for="name">Com et dius?</label>
+      <input type="text" id="name" maxlength="16" placeholder="El teu nom" autocomplete="off">
+      <button class="btn sun" id="bNew">Crea la partida</button>
+      <button class="btn sun" id="bJoin">Entra</button>
+      <button class="quit" id="goBack">Enrere</button>
     </div>
     <p class="err" id="homeErr" role="alert"></p>
   </div>
-  <details>
-    <summary>Com es juga</summary>
+  <div class="learn">
+    <div class="demo">
+      <h2>Prova-ho</h2>
+      <p id="dQ"></p>
+      <div class="tl" id="dL"></div>
+      <p class="dR" id="dR" role="status"></p>
+      <button class="btn ghost mini" id="dN" hidden>Una altra</button>
+    </div>
+    <details>
+      <summary>Com es juga</summary>
     <ol>
       <li><b>Per torns.</b> Sona una cançó i l'equip que té el torn toca on va entre les seves cartes: abans, després o entremig. Si l'encerta, es queda la carta.</li>
       <li><b>Robar.</b> Abans de veure l'any, el joc pregunta als altres equips, d'un en un, si la volen robar. Val 1 moneda. Si l'equip del torn ha fallat i vosaltres l'encerteu, la carta és vostra.</li>
@@ -155,8 +194,9 @@ button.pill{border-color:var(--c)}
       <li><b>Gastar monedes.</b> En el vostre torn, amb 1 canvieu de cançó i amb 3 compreu una carta. Comenceu amb 2 i en podeu tenir 5.</li>
       <li><b>L'amfitrió</b> és qui crea la partida i passa els torns. Si se li bloqueja el mòbil, qualsevol altre pot continuar. Si algú surt, la partida segueix i hi pot tornar amb el mateix codi.</li>
     </ol>
-  </details>
-  <p class="sub small" style="margin-top:22px" id="count"></p>
+    </details>
+    <p class="sub small" id="count"></p>
+  </div>
 </section>
 
 <!-- SALA D'ESPERA -->
@@ -541,7 +581,7 @@ function leave(bye) {
   const c = client; client = null; if (c) setTimeout(() => c.end(true), 1500);
   G = null; sess = null; ready = stale = handing = false; lastKey = ''; store.del('sess'); store.del('host');
   if (lock) { lock.release().catch(() => {}); lock = null; }
-  au.pause(); $('net').hidden = true; $('away').hidden = true; $('bSnd').hidden = true; paintCards(); paintBack(); show('home');
+  au.pause(); $('net').hidden = true; $('away').hidden = true; $('bSnd').hidden = true; paintCards(); if (bye) setHome('menu'); else paintBack(); show('home');
 }
 
 /* ====== Lògica de l'amfitrió ====== */
@@ -940,8 +980,35 @@ function quit() {
 $('bQuitL').onclick = $('bQuitG').onclick = quit;
 
 /* ====== Inici ====== */
-function paintBack() { const l = store.get('last'); $('bBack').hidden = !l; if (l) $('bBack').textContent = 'Torna a la partida ' + l.code; }
-$('bBack').onclick = () => { const l = store.get('last'); if (l) { $('name').value = l.name; $('code').value = l.code; $('bJoin').click(); } };
+let homeMode = 'menu'; // menu | new | join
+function setHome(m) {
+  homeMode = m; $('menu').hidden = m !== 'menu'; $('form').hidden = m === 'menu'; $('codeBox').hidden = $('bJoin').hidden = m !== 'join'; $('bNew').hidden = m !== 'new'; $('homeErr').textContent = ''; paintBack();
+}
+$('goNew').onclick = () => { setHome('new'); $('name').focus(); };
+$('goJoin').onclick = () => { setHome('join'); $('code').focus(); };
+$('goBack').onclick = () => setHome('menu');
+$('name').onkeydown = e => { if (e.key === 'Enter') $(homeMode === 'new' ? 'bNew' : 'bJoin').click(); };
+$('code').oninput = () => { $('homeErr').textContent = ''; if ($('code').value.trim().length === 4) $('name').value ? $('bJoin').focus() : $('name').focus(); };
+function demo() { // una jugada de mostra, sense música: dues cartes i una cançó per col·locar
+  const rnd = l => l[Math.floor(Math.random() * l.length)], ix = SONGS.map((_, i) => i);
+  const a = rnd(ix), b = rnd(ix.filter(i => Math.abs(SONGS[i].y - SONGS[a].y) >= 12)), tl = [a, b].sort((x, y) => SONGS[x].y - SONGS[y].y);
+  const q = rnd(ix.filter(i => Math.abs(SONGS[i].y - SONGS[a].y) > 3 && Math.abs(SONGS[i].y - SONGS[b].y) > 3)), Q = SONGS[q], at = tl.filter(i => SONGS[i].y < Q.y).length;
+  $('dQ').textContent = `On va «${Q.t}», de ${Q.a}?`; $('dR').textContent = ''; $('dN').hidden = true;
+  const paint = said => {
+    const l = $('dL'); l.textContent = '';
+    for (let k = 0; k <= 2; k++) {
+      if (said == null) { const s = el('button', 'slot', '＋ ' + slotLabel(tl, k)); s.onclick = () => paint(k); l.append(s); }
+      else if (said === k && k !== at) l.append(el('p', 'slot bad', '✕ Has dit aquí'));
+      if (said != null && k === at) l.append(cardEl(q, true));
+      if (k < 2) l.append(cardEl(tl[k]));
+    }
+    if (said != null) { $('dR').textContent = said === at ? 'Encertada! La carta seria teva.' : `Era del ${Q.y}. Un altre equip te la podria robar.`; $('dR').className = 'dR ' + (said === at ? 'ok' : 'ko'); $('dN').hidden = false; }
+  };
+  paint(null);
+}
+$('dN').onclick = demo;
+function paintBack() { const l = store.get('last'); $('bBack').hidden = !l || homeMode !== 'menu'; $('goNew').className = 'btn ' + (l ? 'ghost' : 'sun'); if (l) $('bBack').textContent = 'Torna a la partida ' + l.code; }
+$('bBack').onclick = () => { const l = store.get('last'); if (l) { $('name').value = l.name; $('code').value = l.code; setHome('join'); $('bJoin').click(); } };
 function getName() { const n = $('name').value.trim(); if (!n) { $('homeErr').textContent = 'Escriu el teu nom primer.'; $('name').focus(); return null; } store.set('name', n); return n; }
 $('bNew').onclick = () => {
   const n = getName(); if (!n) return; $('homeErr').textContent = '';
@@ -957,9 +1024,9 @@ $('bJoin').onclick = () => {
 $('code').onkeydown = e => { if (e.key === 'Enter') $('bJoin').click(); };
 $('count').textContent = `${SONGS.length} cançons, del ${Math.min(...SONGS.map(s => s.y))} al ${Math.max(...SONGS.map(s => s.y))}.`;
 $('name').value = store.get('name') || '';
-if (/^#[A-Za-z]{4}$/.test(location.hash)) $('code').value = location.hash.slice(1).toUpperCase();
+if (/^#[A-Za-z]{4}$/.test(location.hash)) { setHome('join'); $('code').value = location.hash.slice(1).toUpperCase(); } else setHome('menu');
+demo();
 // reprèn la partida si s'ha recarregat la pàgina
-paintBack();
 const old = store.get('sess');
 if (old && old.code) {
   sess = old; const h = store.get('host');
