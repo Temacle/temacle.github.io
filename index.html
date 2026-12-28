@@ -33,8 +33,7 @@ h2{font-size:18px;margin:24px 0 10px;font-weight:800}
 .tag{font-weight:800;font-size:20px;line-height:1.2;margin:8px 0 26px;text-align:center}
 #menu,#form{display:grid;gap:12px}
 #form{margin-top:0}
-#form label{display:block;font-weight:800;margin-bottom:-4px}
-#codeBox label{margin-bottom:8px}
+#form label{display:block;font-weight:800;margin-bottom:10px}
 #bBack{margin-bottom:12px}
 #form .quit{margin:4px auto 0}
 .lp{width:min(62vw,260px);aspect-ratio:1;border-radius:50%;margin:0 auto 28px;animation:spin 4s linear infinite paused;
@@ -57,7 +56,11 @@ h2{font-size:18px;margin:24px 0 10px;font-weight:800}
   #home{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:start;}
   #home[hidden]{display:none}
   .learn{border:0;margin:0;padding-top:calc(min(330px,36vh) + 18px)}
-
+  .deco{left:calc((100% - 72px)/4);width:200vw} /* el sol, damunt del nom */
+  #home:has(#form:not([hidden])){grid-template-columns:minmax(0,460px);justify-content:center}
+  #home:has(#form:not([hidden])) .deco{left:50%}
+  #form:not([hidden]){padding:24px}
+  .hero:has(#form:not([hidden]))+.learn{display:none}
 }
 .sub{color:var(--mut);margin-top:10px}
 .small{font-size:14px}
