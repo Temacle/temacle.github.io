@@ -63,6 +63,7 @@ button.pill{border-color:var(--c)}
   background:#120d26;border:6px solid var(--line)}
 .disc.spin{border-color:var(--sun);animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(.94)}}
+.turn{font-weight:800;font-size:22px;line-height:1.2;margin-bottom:4px}
 .secs{font-weight:800;font-size:22px}
 .reveal{border-radius:18px;padding:16px;color:#14102a}
 .reveal .y{font-weight:800;font-size:60px;line-height:1}
@@ -107,7 +108,7 @@ button.pill{border-color:var(--c)}
   <div style="padding:44px 0 8px">
     <h1>Tema<em>cle</em></h1>
     <p style="font-weight:800;font-size:20px;margin-top:12px">Quin any és aquest temacle?</p>
-    <p class="sub">Sona una cançó en català. El teu equip decideix on va a la línia del temps abans que s'acabi el temps. Qui primer n'encerta 10, guanya.</p>
+    <p class="sub">Sona una cançó en català. L'equip que té el torn decideix on va a la seva línia del temps. El primer que arriba a 10 cartes, guanya.</p>
   </div>
   <div class="panel">
     <input type="text" id="name" maxlength="16" placeholder="El teu nom" autocomplete="off" aria-label="El teu nom">
@@ -125,9 +126,11 @@ button.pill{border-color:var(--c)}
     <ol>
       <li>Una persona crea la partida i passa el codi. Els altres hi entren des del seu mòbil.</li>
       <li>Qui l'ha creada fa els equips: a l'atzar o tocant cada nom per canviar-lo d'equip.</li>
-      <li>A cada ronda sona un fragment de 30 segons a tots els mòbils alhora, o només al de l'amfitrió si així ho heu triat.</li>
-      <li>Cada equip tria on va la cançó a la seva línia del temps i confirma. Qualsevol membre pot moure la marca; tot l'equip la veu en directe.</li>
-      <li>Quan tots han confirmat o s'acaba el temps, es revela l'any. Qui l'ha encertat es queda la carta.</li>
+      <li>Es juga per torns. Sona un fragment de 30 segons a tots els mòbils, o només al de l'amfitrió si així ho heu triat.</li>
+      <li>L'equip que té el torn tria on va la cançó a la seva línia del temps i confirma. Qualsevol membre pot moure la marca.</li>
+      <li>Si a més diu en veu alta el títol i l'artista, l'amfitrió li dona una moneda quan es revela la cançó.</li>
+      <li>Abans de revelar-la, el joc pregunta als altres equips, d'un en un, si la volen robar: tenen 15 segons per pagar una moneda i triar un altre lloc, o dir que no. Si l'equip del torn ha fallat i ells l'encerten, la carta és seva.</li>
+      <li>Cada equip comença amb 2 monedes i en pot tenir 5 com a màxim. En el vostre torn, amb 1 podeu canviar de cançó i amb 3 comprar una carta, que va sola al seu lloc.</li>
       <li>Guanya el primer equip que arriba a 10 cartes.</li>
       <li>Si a l'amfitrió se li bloqueja el mòbil, qualsevol altre pot continuar la partida des del seu.</li>
     </ol>
@@ -145,8 +148,9 @@ button.pill{border-color:var(--c)}
   <div id="hostBox" class="panel" hidden>
     <div class="row between"><span>Equips</span><div class="seg" id="segT"></div></div>
     <div class="row between" style="margin-top:12px"><span>Segons per decidir</span><div class="seg" id="segS"></div></div>
-    <div class="row between" style="margin-top:12px"><span>Veure en directe on la posen els rivals</span><div class="seg" id="segL"></div></div>
+    <div class="row between" style="margin-top:12px"><span>Veure en directe on la posa l'equip que juga</span><div class="seg" id="segL"></div></div>
     <div class="row between" style="margin-top:12px"><span>On sona la música</span><div class="seg" id="segA"></div></div>
+    <div class="row between" style="margin-top:12px"><span>Monedes</span><div class="seg" id="segC"></div></div>
     <div class="row" style="margin-top:14px;flex-wrap:nowrap">
       <input type="text" id="addName" maxlength="16" placeholder="Afegeix algú sense mòbil" autocomplete="off" aria-label="Afegeix un nom">
       <button class="btn ghost mini" id="bAdd">Afegeix</button>
@@ -166,12 +170,14 @@ button.pill{border-color:var(--c)}
     <div class="row between" style="flex-wrap:nowrap">
       <span class="chip" id="gTeam"></span>
       <span class="chip">🎴 <b id="gCards"></b></span>
+      <span class="chip" id="gCoins"></span>
       <button class="chip" id="bMute"></button>
     </div>
     <div class="timer" id="timer"><i id="tbar"></i></div>
   </div>
   <div id="winBox"></div>
   <div class="stage">
+    <p class="turn" id="turn"></p>
     <p class="num" id="gNum"></p>
     <div id="guess">
       <button class="disc" id="bPlay" aria-label="Fes sonar la cançó">▶</button>
@@ -181,10 +187,16 @@ button.pill{border-color:var(--c)}
     <div id="shown" hidden>
       <div class="reveal" id="rev"><div class="y" id="rY"></div><div class="t" id="rT"></div><div id="rA"></div></div>
       <p class="verdict" id="verdict"></p>
+      <button class="btn ghost mini" id="bNamed" style="width:100%;margin-top:12px" hidden></button>
+      <p class="small" id="coinRes" style="margin-top:8px"></p>
     </div>
   </div>
   <h2 id="tlTitle"></h2>
   <div class="tl" id="tl"></div>
+  <div class="row" id="coinBox" style="margin-top:12px;flex-wrap:nowrap" hidden>
+    <button class="btn ghost mini" id="bSkip" style="flex:1"></button>
+    <button class="btn ghost mini" id="bBuy" style="flex:1"></button>
+  </div>
   <h2>Els altres equips</h2>
   <div id="rivals"></div>
   <div id="handG"></div>
@@ -357,7 +369,8 @@ const SONGS = RAW.trim().split('\n').map(l => { const [a, t, y, d] = l.split('|'
 /* ====== Configuració ====== */
 // Servidor de missatges (MQTT públic i gratuït). Es pot canviar per un de propi.
 const BROKER = new URLSearchParams(location.search).get('broker') || 'wss://broker.emqx.io:8084/mqtt';
-const VERSION = 2; // si dos mòbils tenen versions diferents, el que va endarrerit es recarrega
+const VERSION = 3; // si dos mòbils tenen versions diferents, el que va endarrerit es recarrega
+const COINS = 2, MAX_COINS = 5, CARD_PRICE = 3, STEAL_SECS = 15; // monedes en començar, màxim, preu d'una carta i segons que té cada equip per robar
 const GOAL = 10, LETTERS = 'BCDFGHJKLMNPRSTVXZ';
 const TEAMS = [['Groc', '#ffd23f'], ['Rosa', '#ff7aa8'], ['Menta', '#2ee6c5'], ['Blau', '#6fb1ff'], ['Taronja', '#ff9f43'], ['Lila', '#c79bff']];
 const $ = id => document.getElementById(id);
@@ -373,6 +386,7 @@ let G = null, sess = null, client = null, K = null, offset = 0, hostTimer = null
 let ready = false;          // amfitrió: ja hem comprovat que ningú no ha pres el relleu i podem publicar
 let stale = false;          // amfitrió: tornem d'una aturada (mòbil bloquejat, recàrrega o relleu)
 let loadTok = 0, lastHb = 0, lastTick = Date.now(), handing = false;
+let armed = null, lastLen = 0;
 let mySel = null, lastKey = '', muted = !!store.get('muted'), quitArmed = false;
 const isHost = () => !!G && G.host === ME;
 const me = () => G && G.players.find(p => p.id === ME);
@@ -468,7 +482,7 @@ function settle() { // l'amfitrió ja és a la xarxa i continua sent-ho
   if (!isHost()) return;
   const was = stale; ready = true; stale = false;
   if (G.phase === 'loading') { if (was || !loadTok) nextRound(); else pub(); }
-  else if (G.phase === 'guess' && was) resumeRound();
+  else if ((G.phase === 'guess' || G.phase === 'steal') && was) resumeRound();
   else pub();
 }
 function becomeHost() { G.endsAt += offset; offset = 0; ready = true; stale = true; settle(); }
@@ -506,7 +520,7 @@ function leave(close) {
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function smallestTeam() { const c = Array(G.set.nT).fill(0); G.players.forEach(p => p.t >= 0 && c[p.t]++); return c.indexOf(Math.min(...c)); }
 function newGame(name) {
-  G = { v: VERSION, gid: Math.random().toString(36).slice(2), ep: 1, host: ME, phase: 'lobby', set: { nT: 2, secs: 30, live: true, snd: 'all' }, used: [], players: [{ id: ME, n: name, t: 0 }], teams: [], round: 0, song: null, endsAt: 0, winners: null };
+  G = { v: VERSION, gid: Math.random().toString(36).slice(2), ep: 1, host: ME, phase: 'lobby', set: { nT: 2, secs: 30, live: true, snd: 'all', coins: true }, used: [], players: [{ id: ME, n: name, t: 0 }], teams: [], turn: 0, ask: -1, thief: -1, named: 0, round: 0, song: null, endsAt: 0, winners: null };
 }
 function onAction(a) {
   if (!G || !a || !a.id) return;
@@ -516,24 +530,43 @@ function onAction(a) {
     if (p) { if (p.n === n) return pub(); p.n = n; } else G.players.push({ id: a.id, n, t: smallestTeam() });
     return pub();
   }
-  if (!p || p.t < 0 || G.phase !== 'guess') return;
-  const T = G.teams[p.t]; if (!T || T.lock) return;
-  if (a.t === 'sel' && Number.isInteger(a.s) && a.s >= 0 && a.s <= T.tl.length) { T.sel = a.s; pub(); }
-  if (a.t === 'lock' && T.sel != null) { T.lock = true; activeTeams().every(i => G.teams[i].lock) ? reveal() : pub(); }
+  if (!p || p.t < 0 || a.r !== G.round) return; // a.r: que un toc endarrerit no compti per a la cançó següent
+  const T = G.teams[G.turn], validSlot = Number.isInteger(a.s) && a.s >= 0 && a.s <= T.tl.length;
+  if (G.phase === 'guess' && playsFor(p)) {
+    if ((a.t === 'sel' || a.t === 'lock') && validSlot && a.n === T.tl.length) { T.sel = a.s; a.t === 'lock' ? endGuess() : pub(); }
+    else if (a.t === 'skip' && G.set.coins && T.coins >= 1) { T.coins--; nextRound(); }
+    else if (a.t === 'buy' && G.set.coins && T.coins >= CARD_PRICE) buyCard(T);
+  } else if (G.phase === 'steal' && canSteal(p.t)) {
+    const S = G.teams[p.t];
+    if (a.t === 'pass') S.pass = true;
+    else if (a.t === 'steal' && validSlot && !takenBy(a.s).length) { S.coins--; S.st = a.s; G.stealers.push(p.t); }
+    else return;
+    askNext();
+  }
 }
-const activeTeams = () => Array.from({ length: G.set.nT }, (_, i) => i).filter(i => G.players.some(p => p.t === i && isPhone(p)));
+const hasPhone = i => G.players.some(p => p.t === i && isPhone(p));
+const inGame = i => G.players.some(p => p.t === i);
+const activeTeams = () => Array.from({ length: G.set.nT }, (_, i) => i).filter(inGame);
+const playsFor = p => p.t === G.turn || (p.id === G.host && !hasPhone(G.turn)); // un equip sense cap mòbil juga amb el de l'amfitrió
+const canSteal = i => G.phase === 'steal' && i === G.ask && mayAsk(i); // es pregunta als equips d'un en un
+const mayAsk = i => { const S = G.teams[i]; return i !== G.turn && G.set.coins && hasPhone(i) && S.st == null && !S.pass && S.coins >= 1; };
+const takenBy = s => G.teams.map((_, i) => i).filter(i => i === G.turn ? G.teams[i].sel === s : G.teams[i].st === s);
+const addSorted = (tl, i) => { let k = 0; while (k < tl.length && SONGS[tl[k]].y < SONGS[i].y) k++; tl.splice(k, 0, i); return k; };
 function draw() { // una cançó que encara no ha sortit
   const left = SONGS.map((_, i) => i).filter(i => !G.used.includes(i)); if (!left.length) return -1;
   const i = left[Math.floor(Math.random() * left.length)]; G.used.push(i); return i;
 }
 function startGame() {
   G.used = [];
-  G.teams = Array.from({ length: G.set.nT }, () => ({ tl: [draw()], sel: null, lock: false, res: null }));
+  G.teams = Array.from({ length: G.set.nT }, () => ({ tl: [draw()], coins: COINS, sel: null, st: null, pass: false, got: null, res: null }));
+  const order = activeTeams(); G.turn = order[Math.floor(Math.random() * order.length)];
   G.round = 0; G.winners = null; nextRound();
 }
+function nextTurn() { const o = activeTeams(); G.turn = o.find(i => i > G.turn) ?? o[0]; nextRound(); }
 async function nextRound() {
   clearTimeout(hostTimer); const tok = ++loadTok;
-  G.phase = 'loading'; G.song = null; G.teams.forEach(T => { T.sel = null; T.lock = false; T.res = null; }); pub();
+  G.phase = 'loading'; G.song = null; G.ask = G.thief = -1; G.named = 0; G.stealers = [];
+  G.teams.forEach(T => { T.sel = T.st = T.got = T.res = null; T.pass = false; }); pub();
   let i, url = null;
   while (!url && (i = draw()) >= 0) { url = await findPreview(SONGS[i]); if (tok !== loadTok || !isHost()) return; }
   if (!url) { finish(); return; }
@@ -542,30 +575,56 @@ async function nextRound() {
 async function resumeRound() { // la partida ha estat aturada: el temps torna a començar, perquè ningú no perdi la carta per això
   clearTimeout(hostTimer); const tok = ++loadTok;
   if (Date.now() - G.song.at > 5 * 60000) { // els enllaços de Deezer caduquen
-    const url = await findPreview(SONGS[G.song.i]); if (tok !== loadTok || !isHost() || G.phase !== 'guess') return;
+    const url = await findPreview(SONGS[G.song.i]); if (tok !== loadTok || !isHost() || (G.phase !== 'guess' && G.phase !== 'steal')) return;
     if (url) G.song = { i: G.song.i, url, at: Date.now() };
   }
-  G.endsAt = Date.now() + G.set.secs * 1000 + 1500; pub(); armTimer();
+  G.endsAt = Date.now() + phaseSecs() * 1000 + 1500; pub(); armTimer();
 }
+const phaseSecs = () => G.phase === 'steal' ? STEAL_SECS : G.set.secs;
 function armTimer() {
   clearTimeout(hostTimer);
   hostTimer = setTimeout(() => {
-    if (!isHost() || G.phase !== 'guess') return;
-    if (Date.now() - lastTick > 6000) onWake(); else if (!ready) armTimer(); else reveal(); // sense connexió no es tanca la ronda
+    if (!isHost() || (G.phase !== 'guess' && G.phase !== 'steal')) return;
+    if (Date.now() - lastTick > 6000) onWake(); else if (!ready) armTimer(); else if (G.phase === 'guess') endGuess(); else { G.teams[G.ask].pass = true; askNext(); } // sense connexió no es tanca la ronda
   }, Math.max(ready ? 0 : 1000, G.endsAt - Date.now()));
+}
+function endGuess() { // l'equip del torn ja ha posat la carta: ara els altres la poden robar
+  clearTimeout(hostTimer);
+  if (G.teams[G.turn].sel == null) reveal(); else askNext();
+}
+function askNext() { // pregunta al següent equip, per ordre de torn, si la vol robar
+  clearTimeout(hostTimer);
+  const n = G.set.nT, next = Array.from({ length: n - 1 }, (_, k) => (G.turn + 1 + k) % n).find(mayAsk);
+  const free = G.teams[G.turn].tl.length - G.stealers.length; // llocs que encara no ha triat ningú
+  if (next == null || free < 1) { reveal(); return; }
+  G.phase = 'steal'; G.ask = next; G.endsAt = Date.now() + STEAL_SECS * 1000; pub(); armTimer();
+}
+function buyCard(T) { // una carta a l'atzar que va sola al seu lloc; el torn continua
+  const i = draw(); if (i < 0) return;
+  T.coins -= CARD_PRICE; addSorted(T.tl, i); T.got = i; T.sel = null;
+  if (T.tl.length >= GOAL) { clearTimeout(hostTimer); G.winners = [G.turn]; G.song = null; G.phase = 'reveal'; }
+  pub();
 }
 function reveal() {
   clearTimeout(hostTimer);
-  const y = SONGS[G.song.i].y;
-  G.teams.forEach(T => {
-    const s = T.sel, n = T.tl.length, yy = k => SONGS[T.tl[k]].y;
-    const ok = s != null && (s === 0 || yy(s - 1) <= y) && (s === n || y <= yy(s));
-    T.res = { ok, where: s == null ? null : slotLabel(T.tl, s), at: ok ? s : -1 };
-    if (ok) T.tl.splice(s, 0, G.song.i);
-  });
-  G.phase = 'reveal';
-  const w = G.teams.map((T, i) => i).filter(i => G.teams[i].tl.length >= GOAL);
+  const T = G.teams[G.turn], base = [...T.tl], y = SONGS[G.song.i].y, n = base.length, yy = k => SONGS[base[k]].y;
+  const good = s => s != null && (s === 0 || yy(s - 1) <= y) && (s === n || y <= yy(s));
+  const where = s => s == null ? null : slotLabel(base, s);
+  T.res = { ok: good(T.sel), where: where(T.sel) };
+  if (T.res.ok) T.tl.splice(T.sel, 0, G.song.i);
+  for (const i of G.stealers) {
+    const S = G.teams[i]; S.res = { ok: !T.res.ok && G.thief < 0 && good(S.st), where: where(S.st) };
+    if (S.res.ok) { G.thief = i; addSorted(S.tl, G.song.i); }
+  }
+  G.phase = 'reveal'; G.named = 0;
+  const w = G.teams.map((_, i) => i).filter(i => G.teams[i].tl.length >= GOAL);
   if (w.length) G.winners = w;
+  pub();
+}
+function toggleNamed() { // l'amfitrió diu si l'equip del torn ha dit bé títol i artista en veu alta
+  if (!isHost() || !ready || G.phase !== 'reveal' || !G.song) return;
+  const T = G.teams[G.turn];
+  if (G.named) { T.coins -= G.named - 1; G.named = 0; } else { const add = T.coins < MAX_COINS ? 1 : 0; T.coins += add; G.named = 1 + add; } // 1 = ho han dit però ja tenien el màxim
   pub();
 }
 function finish() { // s'han acabat les cançons: guanya qui en té més
@@ -621,12 +680,13 @@ $('bSnd').onclick = () => { muted = false; store.set('muted', false); unlock(); 
 $('bPlay').onclick = () => { if (!hasSong()) return; if (au.paused) { muted = false; store.set('muted', false); play(); } else au.pause(); paintAudio(); };
 $('bMute').onclick = () => { muted = !muted; store.set('muted', muted); if (muted) au.pause(); else tryPlay(); paintAudio(); };
 au.onplay = au.onpause = au.onended = () => paintAudio();
+const playing = () => !!me() && playsFor(me()); // aquest mòbil juga el torn d'ara
 function paintAudio() {
   const here = soundHere();
   $('bPlay').textContent = !here ? '📻' : au.paused ? '▶' : '❚❚'; $('bPlay').classList.toggle('spin', !here || !au.paused); $('bPlay').disabled = !here;
   $('bMute').textContent = muted ? '🔇 So apagat' : '🔊 So'; $('bMute').hidden = !here;
   $('bSnd').hidden = !G || !here || muted || audioOk;
-  $('hint').textContent = !here ? 'La cançó sona al mòbil de l\'amfitrió.' : muted ? 'Tens el so apagat en aquest mòbil.' : au.paused ? 'Toca el botó per sentir la cançó.' : 'Escolta i tria el lloc a la línia del temps.';
+  $('hint').textContent = !here ? 'La cançó sona al mòbil de l\'amfitrió.' : muted ? 'Tens el so apagat en aquest mòbil.' : au.paused ? 'Toca el botó per sentir la cançó.' : !G || G.phase !== 'guess' ? '' : playing() ? 'Trieu on va. Si sabeu el títol i l\'artista, digueu-los en veu alta.' : 'Ara juga l\'Equip ' + TEAMS[G.turn][0] + '.';
 }
 
 /* ====== Pintar ====== */
@@ -646,8 +706,8 @@ function onState() {
   if (!G) return;
   const key = G.phase + ':' + G.round;
   if (key !== lastKey) { // canvi de fase
-    if (G.phase === 'guess') mySel = null;
-    if (G.phase === 'loading' || G.phase === 'lobby') { au.pause(); if (au.dataset.url) { au.removeAttribute('src'); delete au.dataset.url; } }
+    mySel = null; armed = null;
+    if (!G.song || G.phase === 'lobby') { au.pause(); if (au.dataset.url) { au.removeAttribute('src'); delete au.dataset.url; } }
     if (lastKey.split(':')[0] !== G.phase) scrollTo(0, 0);
     lastKey = key;
   }
@@ -665,6 +725,7 @@ function renderLobby() {
     seg($('segS'), [20, 30, 45, 60].map(n => [n, n]), G.set.secs, n => { G.set.secs = n; pub(); });
     seg($('segL'), [[true, 'Sí'], [false, 'No']], G.set.live, v => { G.set.live = v; pub(); });
     seg($('segA'), [['all', 'A tots els mòbils'], ['host', 'Només al meu']], G.set.snd, v => { G.set.snd = v; pub(); });
+    seg($('segC'), [[true, 'Sí'], [false, 'No']], G.set.coins, v => { G.set.coins = v; pub(); });
   }
   const box = $('lTeams'); box.textContent = '';
   for (let t = 0; t < G.set.nT; t++) {
@@ -697,47 +758,61 @@ function cardEl(i, isNew) {
   c.style.background = tint(s.y); c.append(el('div', 'y', s.y), d); d.append(el('div', 't', s.t), el('div', 'a', s.a)); return c;
 }
 function renderGame() {
-  const t = myTeam(), T = G.teams[t], guessing = G.phase === 'guess', shown = G.phase === 'reveal';
-  if (T && T.sel != null && (T.lock || mySel == null)) mySel = T.sel;
-  const sel = T ? (T.lock ? T.sel : mySel) : null;
-  $('gTeam').textContent = T ? 'Equip ' + TEAMS[t][0] : 'Mirant'; $('gTeam').style.borderColor = T ? TEAMS[t][1] : '';
-  $('gCards').textContent = T ? T.tl.length + '/' + GOAL : '–';
-  $('gNum').textContent = G.phase === 'loading' ? 'Buscant la cançó següent…' : G.song ? `Cançó núm. ${G.round}` : 'S\'han acabat les cançons';
-  $('guess').hidden = !guessing; $('shown').hidden = !(shown && G.song); $('timer').hidden = !guessing;
+  const t = myTeam(), mine = G.teams[t], T = G.teams[G.turn], name = i => 'Equip ' + TEAMS[i][0];
+  const guessing = G.phase === 'guess', stealing = G.phase === 'steal', shown = G.phase === 'reveal', my = playing();
+  if (T.tl.length !== lastLen) { if (guessing) mySel = null; lastLen = T.tl.length; }
+  if (guessing && my && mySel == null) mySel = T.sel;
+  const thieving = stealing && t >= 0 && canSteal(t);
+  $('gTeam').textContent = mine ? name(t) : 'Mirant'; $('gTeam').style.borderColor = mine ? TEAMS[t][1] : '';
+  $('gCards').textContent = mine ? mine.tl.length + '/' + GOAL : '–';
+  $('gCoins').hidden = !mine || !G.set.coins; $('gCoins').textContent = mine ? '🪙 ' + mine.coins : '';
+  $('turn').textContent = G.winners ? '' : my ? (t === G.turn ? 'Us toca!' : 'Torn de l\'' + name(G.turn) + ' (jugueu amb aquest mòbil)') : 'Torn de l\'' + name(G.turn);
+  $('turn').style.color = TEAMS[G.turn][1];
+  $('gNum').textContent = G.phase === 'loading' ? 'Buscant la cançó següent…' : G.song ? `Cançó núm. ${G.round}` : G.winners && T.got != null ? 'Han comprat l\'última carta' : 'S\'han acabat les cançons';
+  $('guess').hidden = !(guessing || stealing); $('shown').hidden = !(shown && G.song); $('timer').hidden = !(guessing || stealing);
   if (shown && G.song) {
-    const s = SONGS[G.song.i];
+    const s = SONGS[G.song.i], r = T.res, v = $('verdict');
     $('rev').style.background = tint(s.y); $('rY').textContent = s.y; $('rT').textContent = s.t; $('rA').textContent = s.a;
-    const r = T && T.res, v = $('verdict');
-    v.className = 'verdict ' + (r && r.ok ? 'ok' : 'ko');
-    v.textContent = !r ? '' : r.ok ? 'Encertada! Us la quedeu' : r.where ? `Havíeu dit ${r.where}. La perdeu` : 'No heu confirmat a temps';
+    v.className = 'verdict ' + (r.ok || G.thief >= 0 ? 'ok' : 'ko');
+    v.textContent = r.ok ? (t === G.turn ? 'Encertada! Us la quedeu' : `L'${name(G.turn)} l'ha encertada`)
+      : G.thief >= 0 ? (t === G.thief ? 'L\'heu robada!' : `L'${name(G.thief)} l'ha robada!`)
+      : r.where ? `Havien dit ${r.where}. Ningú no se la queda` : 'No l\'han col·locada a temps';
+    $('bNamed').hidden = !G.set.coins || !isHost(); $('bNamed').textContent = G.named ? '✓ Han dit títol i artista (desfés-ho)' : `🪙 L'${name(G.turn)} ha dit títol i artista`;
+    $('coinRes').textContent = !G.set.coins || !G.named ? '' : G.named === 2 ? `+1 moneda per a l'${name(G.turn)}` : `L'${name(G.turn)} ja té ${MAX_COINS} monedes, el màxim`;
   }
-  // la meva línia del temps
-  const tl = $('tl'); tl.textContent = '';
-  $('tlTitle').textContent = !T ? '' : guessing ? (T.lock ? 'Confirmat. Esperant els altres' : 'On va aquesta cançó?') : 'La línia del temps del teu equip';
-  if (T) {
-    const slot = i => { const b = el('button', 'slot' + (sel === i ? ' on' : ''), (sel === i ? '● ' : '＋ ') + slotLabel(T.tl, i));
-      b.disabled = T.lock; b.onclick = () => { mySel = i; isHost() ? onAction({ t: 'sel', s: i, id: ME }) : send({ t: 'sel', s: i }); renderGame(); }; return b; };
-    T.tl.forEach((idx, k) => { if (guessing) tl.append(slot(k)); tl.append(cardEl(idx, shown && T.res && T.res.at === k)); });
-    if (guessing) tl.append(slot(T.tl.length));
+  // la línia del temps de l'equip que juga
+  const seen = my || G.set.live || stealing, sel = guessing ? (my ? mySel : seen ? T.sel : null) : T.sel;
+  $('tlTitle').textContent = guessing && my ? 'On va aquesta cançó?' : thieving ? 'On creieu que va? Robeu-la' : 'La línia del temps de l\'' + name(G.turn);
+  const tl = $('tl'), sig = JSON.stringify([G.gid, G.round, G.phase, my, thieving, mySel, sel, T.tl, G.teams.map(S => S.st), G.ask]);
+  if (tl.dataset.sig !== sig) { // si no ha canviat res no es refà: un toc a mig fer es perdria
+    tl.dataset.sig = sig; tl.textContent = '';
+    const slot = i => {
+      const who = stealing ? takenBy(i) : [], on = stealing ? mySel === i || who.length : sel === i;
+      const b = el('button', 'slot' + (on ? ' on' : ''), (on ? '● ' : '＋ ') + slotLabel(T.tl, i) + (who.length ? ' · ' + name(who[0]) : ''));
+      if (who.length) { b.style.borderColor = b.style.color = TEAMS[who[0]][1]; }
+      b.disabled = !((guessing && my) || (thieving && !who.length));
+      b.onclick = () => { mySel = i; if (guessing) act({ t: 'sel', s: i, n: T.tl.length }); renderGame(); }; return b;
+    };
+    T.tl.forEach((idx, k) => { if (guessing || stealing) tl.append(slot(k)); tl.append(cardEl(idx, (shown && G.song && idx === G.song.i) || (guessing && idx === T.got))); });
+    if (guessing || stealing) tl.append(slot(T.tl.length));
   }
-  // rivals
+  // gastar monedes
+  $('coinBox').hidden = !(guessing && my && G.set.coins);
+  for (const [id, kind, price, label] of [['bSkip', 'skip', 1, 'Canvia de cançó'], ['bBuy', 'buy', CARD_PRICE, 'Compra una carta']]) {
+    $(id).disabled = T.coins < price; $(id).textContent = armed === kind ? 'Segur? Torna a prémer' : `${label} (${price}\u00a0🪙)`;
+  }
+  // els altres equips
   const rv = $('rivals'); rv.textContent = '';
   G.teams.forEach((R, i) => {
-    if (i === t) return;
+    if (i === G.turn || !inGame(i)) return;
     const d = el('div', 'team'); d.style.setProperty('--c', TEAMS[i][1]);
-    const h = el('h3', '', 'Equip ' + TEAMS[i][0]); h.append(el('span', '', '🎴 ' + R.tl.length));
-    const who = el('div', 'st', G.players.filter(p => p.t === i).map(p => p.n).join(', '));
+    const h = el('h3', '', name(i) + (i === t ? ' (el vostre)' : '')); h.append(el('span', '', '🎴 ' + R.tl.length + (G.set.coins ? '  🪙 ' + R.coins : '')));
     const ys = el('div', 'years');
-    R.tl.forEach((idx, k) => {
-      if (guessing && G.set.live && R.sel === k) ys.append(el('span', 'mark', '?'));
-      const s = el('span', '', SONGS[idx].y); s.style.background = tint(SONGS[idx].y); ys.append(s);
-    });
-    if (guessing && G.set.live && R.sel === R.tl.length) ys.append(el('span', 'mark', '?'));
-    d.append(h, who, ys);
-    let st = '';
-    if (guessing) st = R.lock ? '✓ Han confirmat' : R.sel != null && G.set.live ? 'Dubten: ' + slotLabel(R.tl, R.sel) : 'Pensant…';
-    if (shown && R.res) st = R.res.ok ? '✓ L\'han encertada' : R.res.where ? '✕ Havien dit ' + R.res.where : '✕ No han confirmat a temps';
-    if (st) { const e = el('div', 'st', st); if (shown && R.res) e.classList.add(R.res.ok ? 'ok' : 'ko'); d.append(e); }
+    R.tl.forEach(idx => { const s = el('span', '', SONGS[idx].y); s.style.background = tint(SONGS[idx].y); ys.append(s); });
+    d.append(h, el('div', 'st', G.players.filter(p => p.t === i).map(p => p.n).join(', ')), ys);
+    const st = stealing ? (R.st != null ? '✋ La volen robar: ' + slotLabel(T.tl, R.st) : R.pass ? 'No la roben' : canSteal(i) ? '🤔 Decidint si la roben…' : mayAsk(i) ? 'Després els toca decidir' : '')
+      : shown && R.res ? (R.res.ok ? '✓ L\'han robada' : '✕ L\'han volguda robar: ' + R.res.where) : '';
+    if (st) { const e = el('div', 'st', st); if (shown) e.classList.add(R.res.ok ? 'ok' : 'ko'); d.append(e); }
     rv.append(d);
   });
   // victòria
@@ -749,8 +824,12 @@ function renderGame() {
   }
   // botó principal
   const m = $('bMain');
-  if (guessing) { m.hidden = !T; m.textContent = T && T.lock ? 'Confirmat ✓' : sel == null ? 'Tria un lloc a la línia' : 'Confirma'; m.disabled = !T || T.lock || sel == null; }
-  else if (shown) { m.hidden = false; m.disabled = !isHost(); m.textContent = !isHost() ? 'Esperant l\'amfitrió…' : G.winners ? 'Torna a la sala' : 'Següent cançó'; }
+  if (guessing) { m.hidden = false; m.textContent = !my ? `Juga l'${name(G.turn)}…` : mySel == null ? 'Tria un lloc a la línia' : 'Confirma'; m.disabled = !my || mySel == null; }
+  else if (stealing) {
+    m.hidden = false; m.disabled = !thieving;
+    m.textContent = thieving ? (mySel == null ? 'No la robem' : 'Roba-la (1 🪙)') : t === G.turn ? 'Els altres us la poden robar…' : mine && !mine.coins && mine.st == null ? 'No teniu monedes per robar' : mine && mayAsk(t) ? 'Després us tocarà decidir…' : 'Esperant els altres…';
+  }
+  else if (shown) { m.hidden = false; m.disabled = !isHost(); m.textContent = !isHost() ? 'Esperant l\'amfitrió…' : G.winners ? 'Torna a la sala' : 'Següent torn'; }
   else { m.hidden = true; }
   paintHand($('handG'));
   $('bQuitG').textContent = quitArmed ? (isHost() ? 'Segur? Es tancarà per a tothom' : 'Segur? Torna a prémer per sortir') : 'Surt de la partida';
@@ -758,19 +837,27 @@ function renderGame() {
 }
 function tick() {
   if (Date.now() - lastTick > 6000) onWake(); lastTick = Date.now();
-  if (!G || G.phase !== 'guess') return;
-  const left = Math.max(0, G.endsAt - hostNow()), f = Math.min(1, left / (G.set.secs * 1000));
-  $('tbar').style.transform = `scaleX(${f})`; $('timer').classList.toggle('hot', left < 8000);
-  $('secs').textContent = Math.ceil(left / 1000) + ' s';
+  if (!G || (G.phase !== 'guess' && G.phase !== 'steal')) return;
+  const left = Math.max(0, G.endsAt - hostNow()), f = Math.min(1, left / (phaseSecs() * 1000));
+  $('tbar').style.transform = `scaleX(${f})`; $('timer').classList.toggle('hot', left < 6000);
+  $('secs').textContent = (G.phase !== 'steal' ? '' : canSteal(myTeam()) ? 'La robeu? ' : `L'Equip ${TEAMS[G.ask][0]} decideix · `) + Math.ceil(left / 1000) + ' s';
 }
 setInterval(tick, 250);
 
 /* ====== Botons ====== */
 $('bTake').onclick = takeOver;
+$('bNamed').onclick = toggleNamed;
+const act = a => { a.r = G.round; isHost() ? onAction({ ...a, id: ME }) : send(a); };
+for (const [id, kind] of [['bSkip', 'skip'], ['bBuy', 'buy']]) $(id).onclick = () => { // cal prémer dos cops, perquè gasta monedes
+  if (!G || G.phase !== 'guess' || (isHost() && !ready)) return;
+  if (armed === kind) { armed = null; act({ t: kind }); return; }
+  armed = kind; renderGame(); setTimeout(() => { if (armed === kind) { armed = null; if (G && G.phase === 'guess') renderGame(); } }, 3000);
+};
 $('bMain').onclick = () => {
   if (!G || (isHost() && !ready)) return;
-  if (G.phase === 'guess') { if (mySel == null) return; isHost() ? (onAction({ t: 'sel', s: mySel, id: ME }), onAction({ t: 'lock', id: ME })) : (send({ t: 'sel', s: mySel }), send({ t: 'lock' })); return; }
-  if (G.phase === 'reveal' && isHost()) { if (G.winners) { G.phase = 'lobby'; G.winners = null; G.song = null; pub(); } else nextRound(); }
+  if (G.phase === 'guess') { if (playing() && mySel != null) act({ t: 'lock', s: mySel, n: G.teams[G.turn].tl.length }); return; }
+  if (G.phase === 'steal') { act(mySel == null ? { t: 'pass' } : { t: 'steal', s: mySel }); return; }
+  if (G.phase === 'reveal' && isHost()) { if (G.winners) { G.phase = 'lobby'; G.winners = null; G.song = null; pub(); } else nextTurn(); }
 };
 $('bStart').onclick = () => { if (isHost() && ready) startGame(); };
 $('bShuffle').onclick = () => { shuffle(G.players).forEach((p, i) => p.t = i % G.set.nT); pub(); };
