@@ -41,7 +41,7 @@ export class Sala extends DurableObject {
 const MAX_GAMES = 200, MAX_SESSIONS = 10, YEAR = 365 * DAY;
 const hex = u => [...new Uint8Array(u)].map(x => x.toString(16).padStart(2, '0')).join('');
 const hash = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
-const okGame = g => g && typeof g === 'object' && /^[a-z0-9]{1,16}$/.test(g.id) && Number.isFinite(g.d) && Number.isInteger(g.us) && Array.isArray(g.win) && Array.isArray(g.log) && Array.isArray(g.teams) && JSON.stringify(g).length <= 8000;
+const okGame = g => g && typeof g === 'object' && /^[a-z0-9]{1,16}$/.test(g.id) && Number.isFinite(g.d) && Number.isInteger(g.us) && Array.isArray(g.win) && Array.isArray(g.log) && Array.isArray(g.teams) && JSON.stringify(g).length <= 16000;
 
 export class Compte extends DurableObject {
   async open() { // obre una sessió nova; al servidor només en queda l'empremta
@@ -57,11 +57,12 @@ export class Compte extends DurableObject {
     if (!at || Date.now() - at > YEAR) return null;
     if (what === 'surt') { await this.ctx.storage.delete(key); return []; }
     if (what === 'esborra') { await this.ctx.storage.deleteAll(); return []; }
-    if (what === 'buida') { await this.ctx.storage.delete([...(await this.ctx.storage.list({ prefix: 'g:' })).keys()].slice(0, 128)); await this.ctx.storage.put('buidat', Date.now()); }
+    if (what === 'buida') { const all = [...(await this.ctx.storage.list({ prefix: 'g:' })).keys()]; while (all.length) await this.ctx.storage.delete(all.splice(0, 128)); await this.ctx.storage.put('buidat', Date.now()); }
     const since = await this.ctx.storage.get('buidat') || 0; // les partides d'abans de buidar no tornen, encara que un altre aparell les tingui
     const have = new Map([...await this.ctx.storage.list({ prefix: 'g:' })].map(([k, g]) => [k.slice(2), g]).filter(([, g]) => g.d > since));
     for (const g of Array.isArray(games) ? games.slice(0, MAX_GAMES) : []) {
-      if (!okGame(g) || g.d <= since || g.d > Date.now() + DAY) continue;
+      if (!okGame(g)) continue;
+      g.d = Math.min(g.d, Date.now()); if (g.d <= since) continue; // un aparell amb el rellotge avançat
       const h = have.get(g.id); if (h && !(h.us < 0 && g.us >= 0)) continue;
       have.set(g.id, g); await this.ctx.storage.put('g:' + g.id, g);
     }
