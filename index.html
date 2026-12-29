@@ -1309,7 +1309,7 @@ function pick(list, song, getA, getT, getP) {
 }
 let lookFail = false; // l'última cerca ha fallat per la connexió, i no perquè la cançó no tingui àudio
 /* Cançons que han de sonar d'una altra gravació (la de la llista era en directe o començava amb aplaudiments). L'identificador de la llista no es toca mai: hi van lligades les cartes impreses i el repte del dia. */
-const AUDIO = { 3220273801: 13306205, 3223546361: 'i989221394' }; // amb una i davant, és d'iTunes: la mateixa gravació, però un tros on es canta més
+const AUDIO = { 3220273801: 13306205, 1692314: 'i256455029', 10446756: 'i431065786', 11506541: 'i349769091', 141754845: 'i1203756429', 626844692: 'i1451314866', 1225430942: 'i1551252346', 1225446442: 'i1551253605', 1225459352: 'i1551252151', 2331290815: 'i1692986660', 3223546361: 'i989221394', 3223546381: 'i989221407', 3234557491: 'i1620936786', 3234560241: 'i1617062541', 3238314701: 'i982963329', 3238314731: 'i982963332', 3238325351: 'i985614236', 3238541611: 'i985205368', 3238646161: 'i985205371', 3250734251: 'i1775584258', 3261446751: 'i1643714269', 3262917251: 'i1628296717' }; // amb una i davant, és d'iTunes: la mateixa gravació, però un tros on es canta més
 async function trackUrl(d) {
   const x = String(AUDIO[d] || d);
   if (x[0] === 'i') { try { const r = await jsonp('https://itunes.apple.com/lookup?country=US&id=' + x.slice(1)); if (r.results[0].previewUrl) return r.results[0].previewUrl; } catch (e) {} return (await jsonp('https://api.deezer.com/track/' + d + '?output=jsonp')).preview; }
