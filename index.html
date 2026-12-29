@@ -448,7 +448,7 @@ button.pill{border-color:var(--c)}
 <div class="sheet" id="prop" role="dialog" aria-modal="true" aria-labelledby="pT" style="--c:var(--sun)" hidden>
   <div class="in">
     <div class="row between" style="flex-wrap:nowrap"><h2 id="pT" style="margin:0">Proposa una cançó</h2><button class="btn ghost mini" id="pShut">Tanca</button></div>
-    <p class="sub" style="margin:8px 0 12px">Ha de ser en català. Si s'aprova, entrarà al joc per a tothom.</p>
+    <p class="sub" style="margin:8px 0 12px">Ha d'estar cantada en català, del tot o gairebé, sigui d'on sigui el grup. Si s'aprova, entrarà al joc per a tothom.</p>
     <form class="row" id="pF" style="flex-wrap:nowrap"><input type="text" id="pQ" maxlength="80" placeholder="Títol i artista" aria-label="Títol i artista" autocomplete="off" enterkeyhint="search"><button class="btn sun mini">Busca</button></form>
     <p class="small" id="pM" role="status" style="margin-top:10px"></p>
     <div id="pL"></div>
@@ -908,6 +908,7 @@ Salomé|T'estim i t'estimaré|1967|3220241721
 Núria Feliu|Què n'ha quedat del nostre amor?|1968|3239087271
 Francesc Pi de la Serra|El burgès|1968|3266576911
 Ramon Calduch|L'emigrant|1969|2180679687
+La Raíz, Zoo i altres|Lladres de sobretaula|2025|3612825612
 `;
 const SONGS = RAW.trim().split('\n').map(l => { const [a, t, y, d] = l.split('|'); return { a, t, y: +y, d }; });
 /* Les cançons que proposa la gent i que s'aproven van darrere de RAW, en l'ordre en què s'han aprovat. Les que es treuen conserven el lloc (off).
@@ -925,7 +926,7 @@ const args = new URLSearchParams(location.search);
 const BROKER = args.get('broker') || 'wss://broker.emqx.io:8084/mqtt';
 const OWN = args.get('srv') || (args.get('broker') ? '' : 'wss://temacle.ferro-app.workers.dev/s/');
 const GOOGLE = '336732981606-5vves9run9hjg83dt7n1foteeuhn8m9t.apps.googleusercontent.com'; // identificador de client de Google; buit: no surt l'opció d'entrar-hi
-const VERSION = 10; // si dos mòbils tenen versions diferents, el que va endarrerit es recarrega
+const VERSION = 11; // si dos mòbils tenen versions diferents, el que va endarrerit es recarrega
 const COINS = 2, MAX_COINS = 5, CARD_PRICE = 3, STEAL_SECS = 15; // monedes en començar, màxim, preu d'una carta i segons que té cada equip per robar
 const GOAL = 10, LETTERS = 'BCDFGHJKLMNPRSTVXZ';
 const TEAMS = [['Groc', '#f6b53c', '#7d5200'], ['Rosa', '#ec8fa2', '#a12c4a'], ['Menta', '#7cc4a4', '#1f6b50'], ['Blau', '#7fb2d0', '#1f5b80'], ['Taronja', '#ee7b22', '#9c4207'], ['Lila', '#b79bd0', '#694190']]; // nom, color de fons i color de lletra
