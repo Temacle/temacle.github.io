@@ -160,10 +160,19 @@ export class Ranking extends DurableObject {
     // propostes de cançons: st és p (pendent), si o no. extra: les aprovades, en ordre d'aprovació; no se n'esborra cap (off), perquè el joc les coneix per la posició
     this.sql.exec('CREATE TABLE IF NOT EXISTS prop (id TEXT PRIMARY KEY, a TEXT, t TEXT, y INTEGER, at INTEGER, st TEXT)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS extra (n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE, a TEXT, t TEXT, y INTEGER, dia TEXT, off INTEGER)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS avis (n INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, m TEXT, c TEXT)'); // errors que explica la gent: el text i en quin moment del joc era
     this.sql.exec('CREATE TABLE IF NOT EXISTS lim (k TEXT PRIMARY KEY, dia TEXT, n INTEGER)'); this.sql.exec('CREATE TABLE IF NOT EXISTS conf (k TEXT PRIMARY KEY, v TEXT)');
   }
   extres() { return this.sql.exec('SELECT * FROM extra ORDER BY n').toArray().map(x => [x.id, x.a, x.t, x.y, x.dia, x.off]); }
   pendents() { return this.sql.exec("SELECT COUNT(*) AS n FROM prop WHERE st = 'p'").one().n; }
+  feina() { return this.pendents() + this.sql.exec('SELECT COUNT(*) AS n FROM avis').one().n; }
+  avisa(who, m, c) {
+    const today = soloDay(Date.now()), k = 'avis' + who; this.sql.exec('DELETE FROM lim WHERE dia <> ?', today);
+    if (this.sql.exec('SELECT COUNT(*) AS n FROM avis').one().n >= 500) return { error: 'ple' };
+    const n = (this.sql.exec('SELECT n FROM lim WHERE k = ?', k).toArray()[0] || { n: 0 }).n; if (n >= 20) return { error: 'massa' };
+    this.sql.exec('INSERT OR REPLACE INTO lim VALUES (?, ?, ?)', k, today, n + 1); this.sql.exec('INSERT INTO avis (at, m, c) VALUES (?, ?, ?)', Date.now(), m, c); return { ok: 1 };
+  }
+  fet(n) { this.sql.exec('DELETE FROM avis WHERE n = ?', n); }
   proposa(who, d, a, t, y) {
     const today = soloDay(Date.now()); this.sql.exec('DELETE FROM lim WHERE dia <> ?', today);
     const old = this.sql.exec('SELECT st FROM prop WHERE id = ?', d).toArray()[0]; if (old) return { error: old.st === 'si' ? 'hi es' : 'ja' };
@@ -174,7 +183,7 @@ export class Ranking extends DurableObject {
   admin(id, claim) { // qui aprova les cançons: el primer que hi entra amb l'enllaç secret
     const v = (this.sql.exec("SELECT v FROM conf WHERE k = 'admin'").toArray()[0] || {}).v; if (!v && claim) { this.sql.exec("INSERT INTO conf VALUES ('admin', ?)", id); return true; } return v === id;
   }
-  propostes() { return { pend: this.sql.exec("SELECT id, a, t, y FROM prop WHERE st = 'p' ORDER BY at").toArray(), extres: this.extres() }; }
+  propostes() { return { pend: this.sql.exec("SELECT id, a, t, y FROM prop WHERE st = 'p' ORDER BY at").toArray(), extres: this.extres(), avisos: this.sql.exec('SELECT * FROM avis ORDER BY n DESC').toArray() }; }
   resol(d, ok, a, t, y) {
     if (!this.sql.exec("SELECT 1 FROM prop WHERE id = ? AND st = 'p'", d).toArray().length) return;
     this.sql.exec('UPDATE prop SET st = ? WHERE id = ?', ok ? 'si' : 'no', d);
@@ -214,11 +223,12 @@ async function googleKeys(env, fresh) {
   return keys;
 }
 const clean = t => String(t || '').replace(/[|`\s]+/g, ' ').trim().slice(0, 90), okYear = y => Number.isInteger(y) && y >= 1900 && y <= +soloDay(Date.now()).slice(0, 4);
+const whoAsks = async req => (await hash(soloDay(Date.now()) + (req.headers.get('CF-Connecting-IP') || ''))).slice(0, 24);
 async function propose(req, env, b) { // el títol i l'artista surten de Deezer, no del que escriu la gent
   const d = String(b.d || ''); if (!/^\d{1,14}$/.test(d) || !okYear(b.y)) return { error: 'format' };
   if ((await songList(env)).some(x => x[0] === d)) return { error: 'hi es' };
   const t = await (await fetch((env.DEEZER || 'https://api.deezer.com') + '/track/' + d)).json(); if (!t || !t.title || !t.artist) return { error: 'deezer' };
-  return rank(env).proposa((await hash(soloDay(Date.now()) + (req.headers.get('CF-Connecting-IP') || ''))).slice(0, 24), d, clean(t.artist.name), clean(t.title), b.y);
+  return rank(env).proposa(await whoAsks(req), d, clean(t.artist.name), clean(t.title), b.y);
 }
 const unb64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function googleUser(jwt, env) { // comprova la signatura, el destinatari, l'emissor i la caducitat; retorna l'identificador del compte
@@ -245,19 +255,21 @@ async function account(req, env, what) {
   if (what === 'llista' && !req.headers.get('Authorization')) return say(await env.RANKING.get(env.RANKING.idFromName('global')).llista(''));
   if (what === 'extres') return say({ extres: await rank(env).extres() });
   if (what === 'proposa') try { return say(await propose(req, env, b)); } catch (e) { return say({ error: 'deezer' }, 503); }
+  if (what === 'avisa') { const m = String(b.m || '').trim().slice(0, 600); return m ? say(await rank(env).avisa(await whoAsks(req), m, JSON.stringify(b.c || {}).slice(0, 800))) : say({ error: 'format' }, 400); }
   const m = /^Bearer ([0-9a-f]{64})\.([0-9a-f]{64})$/.exec(req.headers.get('Authorization') || ''); if (!m) return say({ error: 'sessió' }, 401);
   let id; try { id = env.COMPTE.idFromString(m[1]); } catch (e) { return say({ error: 'sessió' }, 401); }
   if (what === 'llista') { const ok = await env.COMPTE.get(id).solo(m[2], 'perfil', {}); return ok ? say(await env.RANKING.get(env.RANKING.idFromName('global')).llista(m[1])) : say({ error: 'sessió' }, 401); }
   if (['perfil', 'insignies', 'alies', 'comenca', 'juga', 'pista', 'seguent', 'salta'].includes(what)) {
     let l = null; if (what === 'comenca') try { l = await songList(env); } catch (e) { return say({ error: 'cançons' }, 503); }
-    const o = await env.COMPTE.get(id).solo(m[2], what, b, l); if (o && what === 'perfil' && await rank(env).admin(m[1])) o.adm = await rank(env).pendents(); return o ? say(o) : say({ error: 'sessió' }, 401);
+    const o = await env.COMPTE.get(id).solo(m[2], what, b, l); if (o && what === 'perfil' && await rank(env).admin(m[1])) o.adm = await rank(env).feina(); return o ? say(o) : say({ error: 'sessió' }, 401);
   }
-  if (['admin', 'propostes', 'resol', 'treu'].includes(what)) {
+  if (['admin', 'propostes', 'resol', 'treu', 'fet'].includes(what)) {
     if (!await env.COMPTE.get(id).solo(m[2], 'perfil', {})) return say({ error: 'sessió' }, 401);
     const R = rank(env), key = what === 'admin' && !!env.ADMIN_HASH && await hash(String(b.codi || '')) === env.ADMIN_HASH;
     if (!await R.admin(m[1], key)) return say({ error: 'permís' }, 403);
     if (what === 'resol') { const a = clean(b.a), t = clean(b.t); if (b.ok && (!a || !t || !okYear(b.y))) return say({ error: 'format' }, 400); await R.resol(String(b.d), !!b.ok, a, t, b.y); songs = null; }
     if (what === 'treu') { await R.treu(String(b.d), !!b.off); songs = null; }
+    if (what === 'fet') await R.fet(+b.n || 0);
     return say(await R.propostes());
   }
   const games = await env.COMPTE.get(id).run(m[2], what, b.games);
@@ -266,7 +278,7 @@ async function account(req, env, what) {
 
 export default {
   async fetch(req, env) {
-    const c = /^\/compte\/(entra|partides|buida|surt|esborra|perfil|insignies|alies|comenca|juga|pista|seguent|salta|llista|extres|proposa|admin|propostes|resol|treu)$/.exec(new URL(req.url).pathname);
+    const c = /^\/compte\/(entra|partides|buida|surt|esborra|perfil|insignies|alies|comenca|juga|pista|seguent|salta|llista|extres|proposa|avisa|admin|propostes|resol|treu|fet)$/.exec(new URL(req.url).pathname);
     if (c) return account(req, env, c[1]);
     const m = /^\/s\/([0-9a-f]{32})$/.exec(new URL(req.url).pathname);
     if (!m) return new Response('Temacle', { status: new URL(req.url).pathname === '/' ? 200 : 404 });

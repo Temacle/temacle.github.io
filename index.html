@@ -76,6 +76,8 @@ h2{font-size:18px;margin:24px 0 10px;font-weight:800}
 .panel{background:var(--bg2);border-radius:20px;padding:18px;margin-top:16px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .row.between{justify-content:space-between}
+textarea{display:block;width:100%;min-height:96px;resize:vertical;background:var(--well);border:2px solid var(--line);border-radius:14px;color:var(--ink);font:inherit;padding:12px 14px} .tv .bug{display:none}
+#avis .seg{flex-wrap:wrap;margin:12px 0} #aL .pr p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 6px}
 input[type=text]{flex:1;min-width:0;width:100%;background:var(--well);border:2px solid var(--line);border-radius:14px;color:var(--ink);
   font:800 18px var(--disp);padding:13px 14px}
 input.code{letter-spacing:.3em;text-transform:uppercase;text-align:center;font-size:22px}
@@ -245,6 +247,7 @@ button.pill{border-color:var(--c)}
     <h3 id="cT" aria-live="polite"></h3><p class="sub" id="cD"></p>
     <button class="btn sun" id="cPlay" hidden></button>
     <button class="btn sun" id="cScan">Escaneja una carta</button>
+    <button class="quit bug" style="margin-bottom:0">⚑ Hi ha un error</button>
     <button class="quit" id="cHome">Ves a l'inici</button>
   </div>
   <div id="cCam" hidden>
@@ -340,6 +343,7 @@ button.pill{border-color:var(--c)}
   </div>
   <div class="bar"><div class="in"><button class="btn sun" id="sMain"></button></div></div>
   <div id="sEnd" hidden><button class="btn ghost" id="sEndR">🏆 Classificació</button><button class="quit" id="sEndH">Torna</button></div>
+  <button class="quit bug sOut">⚑ Hi ha un error</button>
   <button class="quit sOut" id="sQuit">Surt (podràs continuar-la després)</button>
   </div>
   <div class="gR"><h2>La teva línia</h2>
@@ -410,6 +414,7 @@ button.pill{border-color:var(--c)}
     <div id="handG"></div>
     <button class="quit" id="bQuitG">Surt de la partida</button>
   </details>
+  <button class="quit bug">⚑ Hi ha un error</button>
   </div>
   <div class="gR"><h2 id="tlTitle"></h2>
   <div class="tl" id="tl"></div></div>
@@ -451,9 +456,19 @@ button.pill{border-color:var(--c)}
 </div>
 <div class="sheet" id="adm" role="dialog" aria-modal="true" aria-labelledby="aT" style="--c:var(--sun)" hidden>
   <div class="in">
-    <div class="row between" style="flex-wrap:nowrap"><h2 id="aT" style="margin:0">Propostes</h2><button class="btn ghost mini" id="aShut">Tanca</button></div>
+    <div class="row between" style="flex-wrap:nowrap"><h2 id="aT" style="margin:0">Avisos i propostes</h2><button class="btn ghost mini" id="aShut">Tanca</button></div>
     <p class="small" id="aM" role="status" style="margin-top:10px"></p>
     <div id="aL"></div>
+  </div>
+</div>
+<div class="sheet" id="avis" role="dialog" aria-modal="true" aria-labelledby="vT" style="--c:var(--sun)" hidden>
+  <div class="in">
+    <div class="row between" style="flex-wrap:nowrap"><h2 id="vT" style="margin:0">Què ha fallat?</h2><button class="btn ghost mini" id="vShut">Tanca</button></div>
+    <div class="seg" id="vK" role="group" aria-label="Tipus d'error"></div>
+    <textarea id="vI" maxlength="500" placeholder="Explica què ha passat" aria-label="Explica què ha passat"></textarea>
+    <p class="sub small" id="vN" style="margin:8px 0 12px"></p>
+    <button class="btn sun" id="vOk">Envia l'avís</button>
+    <p class="small" id="vM" role="status" style="margin-top:10px"></p>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -1341,8 +1356,9 @@ function paintCard() {
   $('cDisc').classList.toggle('on', on);
   if (has) cardSay(on ? 'De quin any és aquest temacle?' : au.ended ? 'S\'ha acabat el fragment' : 'Carta a punt', on || au.ended ? 'Digueu on va i gireu la carta per veure si ho heu encertat.' : 'Toca el botó per sentir-la.');
 }
+let lastCard = null; // l'última carta escanejada
 async function loadCard(id, auto) {
-  const t = ++cardTok; au.pause(); delete au.dataset.url; $('cPlay').hidden = true; $('cScan').textContent = 'Escaneja una altra carta';
+  const t = ++cardTok; lastCard = id; au.pause(); delete au.dataset.url; $('cPlay').hidden = true; $('cScan').textContent = 'Escaneja una altra carta';
   $('cScan').className = 'btn ghost'; cardSay('Buscant la cançó…', '');
   const url = await findPreview(SONGS.find(s => s.d === id) || { d: id, a: '', t: '' });
   if (t !== cardTok) return;
@@ -1972,7 +1988,7 @@ function pvStop() { pv.pause(); if (pvBtn) pvBtn.textContent = '▶ Escolta'; pv
 pv.onended = pvStop;
 function pvButton(d) {
   const b = el('button', 'btn ghost mini', '▶ Escolta'); b.type = 'button';
-  b.onclick = async () => { if (pvBtn === b) { pvStop(); return; } pvStop(); pvBtn = b; b.textContent = '…'; let u = ''; try { u = (await jsonp('https://api.deezer.com/track/' + d + '?output=jsonp')).preview; } catch (e) {} if (pvBtn !== b) return; if (!u) { pvStop(); b.textContent = 'Sense àudio'; return; } pv.src = u; b.textContent = '❚❚ Atura'; pv.play().catch(pvStop); };
+  b.onclick = async () => { if (pvBtn === b) { pvStop(); return; } pvStop(); pvBtn = b; b.textContent = '…'; let u = ''; try { u = (await jsonp('https://api.deezer.com/track/' + (AUDIO[d] || d) + '?output=jsonp')).preview; } catch (e) {} if (pvBtn !== b) return; if (!u) { pvStop(); b.textContent = 'Sense àudio'; return; } pv.src = u; b.textContent = '❚❚ Atura'; pv.play().catch(pvStop); };
   return b;
 }
 const twin = x => SONGS.find(s => inPlay(s) && (s.d === String(x.id) || (norm(s.t) === norm(x.title) && norm(s.a) === norm(x.artist.name))));
@@ -2004,8 +2020,30 @@ $('pF').onsubmit = async e => {
     };
   }
 };
+/* Avisar d'un error des de la partida. S'hi afegeix la cançó i el moment, perquè es pugui trobar què ha passat; ningú no hi surt amb el nom. */
+const BUGS = ['La cançó sona malament', 'L\'any o el títol no és correcte', 'El joc s\'ha encallat', 'Una altra cosa'];
+let bugKind = '', bugAt = {};
+function bugNow() {
+  const o = { v: VERSION, ap: `${innerWidth}×${innerHeight} ${(/Android|iPhone|iPad|Windows|Macintosh|CrOS|Linux/.exec(navigator.userAgent) || [''])[0]} ${(/Firefox|Edg|SamsungBrowser|CriOS|Chrome|Safari/.exec(navigator.userAgent) || [''])[0]}` };
+  if (S && S.g) { const g = S.g; o.on = (g.mode === 'dia' ? 'Repte' : 'Sol') + ', ' + g.ph; o.ara = g.cur || (g.last && g.last.c[0]); if (g.cur && g.last) o.abans = g.last.c[0]; }
+  else if (!$('card').hidden) { o.on = 'Carta impresa'; o.ara = lastCard; }
+  else if (G) { const L = (G.log || []).map(x => String(x[0])), s = G.song && SONGS[G.song.i]; o.on = `Grup, ${G.phase}, cançó ${G.round}` + (isHost() ? ', amfitrió' : ''); o.ara = s && s.d; o.abans = L.filter(d => d !== o.ara).pop(); }
+  return o;
+}
+function paintBug() { seg($('vK'), BUGS.map(x => [x, x]), bugKind, v => { bugKind = v; paintBug(); [...$('vK').children][BUGS.indexOf(v)].focus(); }); }
+for (const b of document.querySelectorAll('.bug')) b.onclick = () => {
+  bugAt = bugNow(); bugKind = ''; paintBug(); $('vI').value = ''; $('vM').textContent = ''; $('vOk').disabled = false; $('avis').hidden = false; $('vShut').focus();
+  $('vN').textContent = 'S\'hi afegeixen la cançó i el tipus d\'aparell, però no el teu nom.' + ((S && S.g && S.g.ph === 'guess') || (!S && G && G.phase === 'guess') ? ' El temps de la partida no s\'atura.' : '');
+};
+$('vShut').onclick = () => { $('avis').hidden = true; }; $('avis').onclick = e => { if (e.target === $('avis')) $('vShut').click(); };
+$('vOk').onclick = async () => {
+  const t = $('vI').value.trim(); if (!t && (!bugKind || bugKind === BUGS[3])) { $('vM').textContent = 'Explica què ha passat, encara que sigui amb poques paraules.'; $('vI').focus(); return; }
+  $('vOk').disabled = true; $('vM').textContent = 'Enviant…'; let o; try { o = await ask('avisa', { m: [bugKind, t].filter(Boolean).join(': '), c: bugAt }); } catch (e) { o = {}; }
+  if (o.ok) { if (!$('avis').hidden) $('vShut').click(); toast('Gràcies! Hem rebut l\'avís.'); return; }
+  $('vM').textContent = o.error === 'massa' ? 'Avui ja has enviat molts avisos. Torna-hi demà.' : 'No s\'ha pogut enviar. Torna-ho a provar.'; $('vOk').disabled = false;
+};
 /* Aprovar-les: només el compte que ha obert l'enllaç secret (#admin=…) */
-function paintAdm() { const n = store.get('adm'); $('goAdm').hidden = n == null || !account(); $('goAdm').textContent = `Aprova cançons (${n || 0})`; }
+function paintAdm() { const n = store.get('adm'); $('goAdm').hidden = n == null || !account(); $('goAdm').textContent = `Avisos i propostes (${n || 0})`; }
 function readAdmin() {
   const m = /^#admin=([\w-]{8,80})$/.exec(location.hash); if (!m) return; tabStore.setItem('qa.adm', m[1]); history.replaceState(null, '', location.pathname);
   if (account()) claimAdmin(); else { openHist(); toast('Entra amb Google per activar l\'aprovació de cançons.'); }
@@ -2015,7 +2053,7 @@ async function claimAdmin() {
   try { takeAdm(await ask('admin', { codi })); tabStore.removeItem('qa.adm'); $('hist').hidden = true; openAdm(); } catch (e) { toast(e.message === '403' ? 'Aquest enllaç ja no val.' : 'No s\'ha pogut activar. Torna a obrir l\'enllaç.'); }
 }
 let admList = null;
-function takeAdm(o) { admList = o; store.set('adm', o.pend.length); store.set('extres', o.extres); setExtras(o.extres); paintCount(); paintAdm(); }
+function takeAdm(o) { admList = o; store.set('adm', o.pend.length + (o.avisos || []).length); store.set('extres', o.extres); setExtras(o.extres); paintCount(); paintAdm(); }
 async function openAdm() {
   $('adm').hidden = false; $('aShut').focus(); $('aM').textContent = 'Carregant…'; $('aL').textContent = '';
   try { takeAdm(await ask('propostes')); $('aM').textContent = ''; drawAdm(); } catch (e) { $('aM').textContent = e.message === '403' || e.message === '401' ? 'Aquest compte no pot aprovar cançons.' : 'No s\'ha pogut carregar. Comprova la connexió.'; }
@@ -2023,7 +2061,16 @@ async function openAdm() {
 function drawAdm() {
   const l = $('aL'); l.textContent = '';
   const go = async (what, b, btns, done) => { for (const x of btns) x.disabled = true; pvStop(); try { takeAdm(await ask(what, b)); $('aM').textContent = done; drawAdm(); } catch (e) { $('aM').textContent = 'No s\'ha pogut desar. Torna-ho a provar.'; for (const x of btns) x.disabled = false; } };
-  if (!admList.pend.length) l.append(el('p', 'sub', 'No hi ha cap proposta pendent.'));
+  const A = admList.avisos || []; l.append(el('h2', '', 'Avisos d\'errors')); if (!A.length) l.append(el('p', 'sub', 'No n\'hi ha cap.'));
+  for (const v of A) {
+    const c = el('div', 'pr'), row = el('div', 'row'), b = el('button', 'btn sun mini', 'Resolt'); let x = {}; try { x = JSON.parse(v.c) || {}; } catch (e) {}
+    c.append(el('p', '', v.m));
+    for (const [k, w] of [['ara', 'Sonava'], ['abans', 'Abans']]) { const s = songOf(x[k]); if (s) { c.append(el('small', '', `${w}: ${s.t}, de ${s.a} (${s.y})`)); if (k === 'ara' || !songOf(x.ara)) row.append(pvButton(s.d)); } }
+    c.append(el('small', '', [new Date(v.at).toLocaleString('ca', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }), x.on, x.ap].filter(q => typeof q === 'string').join(' · ')));
+    b.onclick = () => go('fet', { n: v.n }, [b], 'Avís resolt.'); row.append(b); c.append(row); l.append(c);
+  }
+  if (A.length > 1) { const b = el('button', 'quit', 'Copia tots els avisos'); b.onclick = async () => { try { await navigator.clipboard.writeText(A.map(v => `${v.m}\n${v.c}`).join('\n\n')); b.textContent = 'Copiats'; } catch (e) { b.textContent = 'No s\'han pogut copiar'; } }; l.append(b); }
+  l.append(el('h2', '', 'Cançons proposades')); if (!admList.pend.length) l.append(el('p', 'sub', 'No hi ha cap proposta pendent.'));
   for (const p of admList.pend) {
     const c = el('div', 'pr'), t = el('input'), a = el('input'), y = yearIn(p.y), row = el('div', 'row'), yes = el('button', 'btn sun mini', 'Aprova'), no = el('button', 'btn ghost mini', 'Descarta');
     t.type = a.type = 'text'; t.maxLength = a.maxLength = 90; t.value = p.t; a.value = p.a; t.setAttribute('aria-label', 'Títol'); a.setAttribute('aria-label', 'Artista'); a.style.marginTop = '6px';
@@ -2090,7 +2137,7 @@ $('nmOk').onclick = () => { // en blanc: torna al nom del color
 $('bOwn').onclick = () => openCards(myTeam());
 $('bShut').onclick = () => { sheetOf = -1; paintCards(); };
 $('sheet').onclick = e => { if (e.target === $('sheet')) $('bShut').click(); };
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (sheetOf >= 0) $('bShut').click(); for (const [box, b] of [['hist', 'hShut'], ['rank', 'kShut'], ['ins', 'iShut'], ['prop', 'pShut'], ['adm', 'aShut']]) if (!$(box).hidden) $(b).click(); shutName(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (sheetOf >= 0) $('bShut').click(); for (const [box, b] of [['hist', 'hShut'], ['rank', 'kShut'], ['ins', 'iShut'], ['prop', 'pShut'], ['adm', 'aShut'], ['avis', 'vShut']]) if (!$(box).hidden) $(b).click(); shutName(); });
 $('bNamed').onclick = toggleNamed;
 $('bNo').onclick = () => act({ t: 'pass' });
 const act = a => { a.r = G.round; isHost() ? onAction({ ...a, id: ME }) : send(a); };
