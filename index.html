@@ -1291,9 +1291,11 @@ function pick(list, song, getA, getT, getP) {
   return best ? getP(best) : null;
 }
 let lookFail = false; // l'última cerca ha fallat per la connexió, i no perquè la cançó no tingui àudio
+/* Cançons que han de sonar d'una altra gravació (la de la llista era en directe o començava amb aplaudiments). L'identificador de la llista no es toca mai: hi van lligades les cartes impreses i el repte del dia. */
+const AUDIO = { 3220273801: 13306205 };
 async function findPreview(song) {
   lookFail = false;
-  if (song.d) try { const d = await jsonp('https://api.deezer.com/track/' + song.d + '?output=jsonp'); if (d.preview) return d.preview; } catch (e) { lookFail = true; }
+  if (song.d) try { const d = await jsonp('https://api.deezer.com/track/' + (AUDIO[song.d] || song.d) + '?output=jsonp'); if (d.preview) return d.preview; } catch (e) { lookFail = true; }
   for (const q of [`artist:"${song.a}" track:"${song.t}"`, `${song.a} ${song.t}`]) {
     try {
       const d = await jsonp('https://api.deezer.com/search?limit=10&output=jsonp&q=' + encodeURIComponent(q));
