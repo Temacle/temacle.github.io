@@ -207,6 +207,23 @@ button.pill{border-color:var(--c)}
   body:not(.tv) .why{margin:4px 0 10px} body:not(.tv) .reveal{padding:10px;margin-bottom:10px} body:not(.tv) .reveal .y{font-size:48px} body:not(.tv) .reveal .t{margin-top:2px}
   body:not(.tv) .disc{width:60px;height:60px} body:not(.tv) .res{gap:6px;margin-bottom:10px} body:not(.tv) .ask{margin-top:10px;padding-top:10px}
 }
+/* descobrir l'any: la carta tapada, que es gira, i la portada del disc */
+.reveal.cv{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;text-align:left;overflow-wrap:anywhere;min-height:124px;animation:flipIn .3s ease-out}
+.reveal.cv[hidden]{display:none}
+.cover{position:relative;width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;background:radial-gradient(circle,var(--dark) 0 4%,var(--o) 5% 24%,transparent 25%),repeating-radial-gradient(circle,#2a130c 0 3px,#4a2a1e 3.6px 5px)}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s} .cover img.on{opacity:1}
+.reveal.cv .y{font-size:min(66px,15vw);white-space:nowrap}
+@media (max-width:359px){.reveal.cv{grid-template-columns:64px minmax(0,1fr);gap:10px} .reveal.cv .y{font-size:13vw}} /* que l'any no es parteixi */
+.reveal.back{animation:sway .8s ease-in-out,flipOut .2s ease-in var(--turn,.8s) forwards;background:repeating-conic-gradient(from 0deg at 50% 50%,var(--dark) 0 15deg,#4d2818 15deg 30deg)}
+.reveal.back>*{visibility:hidden} .reveal.back::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font:400 76px/1 var(--logo);color:var(--y)}
+@keyframes sway{25%{transform:rotate(-2deg) scale(1.03)}50%{transform:rotate(2deg) scale(1.05)}75%{transform:rotate(-2deg) scale(1.03)}}
+@keyframes flipOut{to{transform:perspective(700px) rotateY(90deg)}} @keyframes flipIn{from{transform:perspective(700px) rotateY(-90deg)}}
+.streak{width:max-content;max-width:100%;margin:-4px auto 14px;background:var(--sun);color:var(--cream);font-weight:800;border-radius:99px;padding:6px 16px;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+.last1{background:var(--sun);color:var(--cream);font-weight:800;text-align:center;border-radius:16px;padding:10px 14px;margin-bottom:12px;line-height:1.3;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+body.last{--bg:#f5c27e;--bg2:#fadcab} body{transition:background-color .6s}
+#festa{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;pointer-events:none;z-index:7}
+#photo{text-align:center;margin-bottom:14px} #photo img{display:block;width:min(100%,300px);margin:0 auto 12px;border-radius:14px} .tv #photo,.tv .fxB{display:none}
+@media (min-width:900px) and (max-height:860px){body:not(.tv) .reveal.cv{grid-template-columns:76px minmax(0,1fr);min-height:96px}}
 /* jugar sol */
 #solo{padding-top:28px;max-width:520px;margin:0 auto} #solo>.say{font-size:44px;color:var(--sun);margin:0} #solo h3{font-size:20px;font-weight:800} #solo .panel .sub{margin:4px 0 14px}
 #solo .xp{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 6px} #solo .xp i{display:block;height:100%;background:var(--sun);border-radius:99px}
@@ -336,13 +353,15 @@ button.pill{border-color:var(--c)}
     <p class="mark" id="sMark" aria-hidden="true" hidden></p>
     <p class="say" id="sSay" role="heading" aria-level="1" aria-live="polite"></p>
     <p class="why" id="sWhy"></p>
-    <div class="reveal" id="sRev" hidden><div class="y" id="sY"></div><div class="t" id="sT"></div><div id="sA"></div></div>
+    <div class="reveal cv" id="sRev" hidden><div class="cover" id="sC"></div><div><div class="y" id="sY"></div><div class="t" id="sT"></div><div id="sA"></div></div></div>
+    <p class="streak" id="sHot" hidden></p>
     <div class="music" id="sMus"><button class="disc" id="sPlay" aria-label="Engega o atura la cançó">▶</button><span class="secs" id="sSecs"></span></div>
     <p class="sub small" id="sHint" role="status"></p>
     <button class="btn ghost mini" id="sTip" hidden>💡 Pista: la dècada (mig error)</button>
   </div>
   <div class="bar"><div class="in"><button class="btn sun" id="sMain"></button></div></div>
   <div id="sEnd" hidden><button class="btn ghost" id="sEndR">🏆 Classificació</button><button class="quit" id="sEndH">Torna</button></div>
+  <button class="quit sOut fxB"></button>
   <button class="quit bug sOut">⚑ Hi ha un error</button>
   <button class="quit sOut" id="sQuit">Surt (podràs continuar-la després)</button>
   </div>
@@ -390,12 +409,15 @@ button.pill{border-color:var(--c)}
   </div>
   <div class="gL">
   <div id="winBox"></div>
+  <div id="photo" hidden><img id="phI" alt=""><button class="btn ghost" id="phB">Comparteix la línia guanyadora</button></div>
+  <p class="last1" id="last" hidden></p>
   <div class="panel" id="sum" hidden></div>
   <div class="stage" id="stage">
     <p class="mark" id="mark" aria-hidden="true" hidden></p>
     <p class="say" id="say" role="heading" aria-level="1" aria-live="polite"></p>
     <p class="why" id="why"></p>
-    <div class="reveal" id="rev" hidden><div class="y" id="rY"></div><div class="t" id="rT"></div><div id="rA"></div></div>
+    <div class="reveal cv" id="rev" hidden><div class="cover" id="rC"></div><div><div class="y" id="rY"></div><div class="t" id="rT"></div><div id="rA"></div></div></div>
+    <p class="streak" id="hot" hidden></p>
     <div class="res" id="res" hidden></div>
     <div class="music" id="music"><button class="disc" id="bPlay" aria-label="Engega o atura la cançó">▶</button><span class="secs" id="secs"></span></div>
     <p class="sub small" id="hint"></p>
@@ -411,6 +433,7 @@ button.pill{border-color:var(--c)}
     <summary>Més opcions</summary>
     <p id="gCode" style="margin-top:6px"></p>
     <div class="opt" id="sndG"><span>On sona la música</span><div class="seg" id="segA2"></div></div>
+    <button class="quit fxB" style="margin:14px 0 0"></button>
     <div id="handG"></div>
     <button class="quit" id="bQuitG">Surt de la partida</button>
   </details>
@@ -1149,7 +1172,7 @@ function leave(bye) {
   const c = client; client = null; if (c) setTimeout(() => c.end(), 1500);
   G = null; sess = null; ready = stale = handing = false; lastKey = ''; store.del('sess'); store.del('host');
   if (lock) { lock.release().catch(() => {}); lock = null; }
-  shutName(); au.loop = false; fitTv(); document.body.classList.remove('over'); qrFor = '';
+  shutName(); au.loop = false; fitTv(); document.body.classList.remove('over', 'last'); qrFor = '';
   au.pause(); $('net').hidden = true; $('away').hidden = true; $('bSnd').hidden = true; paintCards(); if (bye) setHome('menu'); else paintBack(); show('home');
 }
 
@@ -1310,6 +1333,58 @@ function pick(list, song, getA, getT, getP) {
 let lookFail = false; // l'última cerca ha fallat per la connexió, i no perquè la cançó no tingui àudio
 /* Cançons que han de sonar d'una altra gravació (la de la llista era en directe o començava amb aplaudiments). L'identificador de la llista no es toca mai: hi van lligades les cartes impreses i el repte del dia. */
 const AUDIO = { 3220273801: 13306205, 1692314: 'i256455029', 10446756: 'i431065786', 11506541: 'i349769091', 141754845: 'i1203756429', 626844692: 'i1451314866', 1225430942: 'i1551252346', 1225446442: 'i1551253605', 1225459352: 'i1551252151', 2331290815: 'i1692986660', 3223546361: 'i989221394', 3223546381: 'i989221407', 3234557491: 'i1620936786', 3234560241: 'i1617062541', 3238314701: 'i982963329', 3238314731: 'i982963332', 3238325351: 'i985614236', 3238541611: 'i985205368', 3238646161: 'i985205371', 3250734251: 'i1775584258', 3261446751: 'i1643714269', 3262917251: 'i1628296717' }; // amb una i davant, és d'iTunes: la mateixa gravació, però un tros on es canta més
+/* Portades: les dona Deezer amb la mateixa consulta de la cançó. Si no n'hi ha, es veu un disc */
+const covers = {};
+const coverOf = d => covers[d] || (covers[d] = jsonp('https://api.deezer.com/track/' + d + '?output=jsonp').then(x => (x.album && x.album.cover_big) || '', () => { delete covers[d]; return ''; }));
+const preCover = d => coverOf(d).then(u => { if (u) new Image().src = u; }); // perquè ja hi sigui quan es giri la carta
+function paintCover(box, d) {
+  if (box.dataset.d === String(d)) return; box.dataset.d = d; box.textContent = ''; if (!d) return;
+  coverOf(d).then(u => { if (!u || box.dataset.d !== String(d)) return; const im = el('img'); im.alt = ''; im.onload = () => im.classList.add('on'); im.src = u; box.append(im); });
+}
+
+/* Sons curts, fets amb el mateix navegador. Només sonen on sona la música */
+const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches, SUSP = CALM ? 0 : 1000; // SUSP: el suspens abans de girar la carta
+let ac = null, noFx = !!store.get('nofx');
+function wakeFx() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume().catch(() => {}); } catch (e) {} }
+for (const ev of ['pointerup', 'keydown']) addEventListener(ev, () => { if (!noFx && (!ac || ac.state !== 'running')) wakeFx(); }, true);
+function tone(f, at, dur, type, vol, to) {
+  const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + .02);
+}
+const FX = {
+  ok: () => [[660, 0], [880, .1], [1320, .2]].forEach(([f, t]) => tone(f, t, .28, 'triangle', .35)),
+  ko: () => { tone(247, 0, .22, 'triangle', .45, 220); tone(185, .2, .5, 'triangle', .45, 110); },
+  roba: () => { tone(260, 0, .28, 'sawtooth', .12, 1100); tone(988, .28, .1, 'square', .12); tone(1319, .37, .35, 'square', .12); },
+  tic: () => tone(1200, 0, .05, 'square', .1), tac: () => tone(850, 0, .05, 'square', .1),
+  win: () => [[523, 0], [659, .13], [784, .26], [1047, .39], [784, .56], [1047, .68]].forEach(([f, t]) => tone(f, t, .32, 'triangle', .35))
+};
+function fx(k) { if (noFx || !ac || ac.state !== 'running' || (G && (muted || !soundHere()))) return; try { FX[k](); } catch (e) {} }
+let lastTic = 0;
+function ticTac(left) { const n = Math.ceil(left / 1000); if (left > 0 && n <= 5 && n !== lastTic) fx(n % 2 ? 'tic' : 'tac'); lastTic = n; }
+function paintFx() { document.querySelectorAll('.fxB').forEach(b => { b.textContent = noFx ? 'Activa els efectes de so' : 'Treu els efectes de so'; }); }
+document.querySelectorAll('.fxB').forEach(b => { b.onclick = () => { noFx = !noFx; store.set('nofx', noFx); paintFx(); if (!noFx) { wakeFx(); setTimeout(() => fx('ok'), 60); } }; });
+paintFx();
+const buzz = good => { if (navigator.vibrate) try { navigator.vibrate(good ? [60, 60, 60] : 350); } catch (e) {} };
+
+/* La carta surt de la que s'ha girat i vola fins al seu lloc de la línia */
+function flyCard(from, tl) {
+  const c = tl.querySelector('.card.new'); if (CALM || !c || !c.animate) return;
+  const a = from.getBoundingClientRect(), b = c.getBoundingClientRect(); if (!a.width || !b.width) return;
+  c.style.animation = 'none'; c.style.position = 'relative'; c.style.zIndex = 6;
+  const z = b.width / c.offsetWidth || 1; // la tele amplia la pàgina
+  c.animate([{ transform: `translate(${(a.left + a.width / 2 - b.left - b.width / 2) / z}px,${(a.top + a.height / 2 - b.top - b.height / 2) / z}px) scale(.9)`, opacity: 0 }, { opacity: 1, offset: .15 }, { transform: 'none', opacity: 1 }], { duration: 750, delay: 450, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'backwards' }).onfinish = () => { c.style.zIndex = ''; };
+}
+function confetti(cols) {
+  if (CALM || $('festa')) return; const cv = el('canvas'); cv.id = 'festa'; cv.setAttribute('aria-hidden', 'true'); document.body.append(cv);
+  const W = cv.width = innerWidth, H = cv.height = innerHeight, x = cv.getContext('2d'), t0 = performance.now(), R = Math.random;
+  const ps = Array.from({ length: 150 }, (_, i) => ({ x: R() * W, y: -R() * H * .9 - 20, v: H * (.32 + R() * .3), w: 6 + R() * 7, a: R() * 6, s: 2 + R() * 6, d: 10 + R() * 30, c: cols[i % cols.length] }));
+  (function step(t) {
+    const k = (t - t0) / 1000; x.clearRect(0, 0, W, H); if (k > 5) { cv.remove(); return; }
+    for (const p of ps) { x.save(); x.globalAlpha = Math.min(1, 5 - k); x.translate(p.x + Math.sin(k * 2 + p.a) * p.d, p.y + p.v * k); x.rotate(p.a + p.s * k); x.scale(1, Math.cos(p.s * k)); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.w / 3, p.w, p.w * .66); x.restore(); }
+    requestAnimationFrame(step);
+  })(t0);
+}
+
 async function trackUrl(d) {
   const x = String(AUDIO[d] || d);
   if (x[0] === 'i') { try { const r = await jsonp('https://itunes.apple.com/lookup?country=US&id=' + x.slice(1)); if (r.results[0].previewUrl) return r.results[0].previewUrl; } catch (e) {} return (await jsonp('https://api.deezer.com/track/' + d + '?output=jsonp')).preview; }
@@ -1423,7 +1498,7 @@ function refocus() {
   const a = document.activeElement; if (!focusOn || (a && a !== document.body && !a.disabled)) return;
   const b = document.querySelector('#' + focusOn); if (b && !b.disabled && b.offsetParent) b.focus({ preventScroll: true });
 }
-let phaseAt = 0;
+let phaseAt = 0, seenKey = '', partyKey = ''; // quan ha començat el resultat, i de quins ja s'han fet els sons i la festa
 function onState() {
   if (!G) return;
   const key = G.phase + ':' + G.round;
@@ -1431,15 +1506,15 @@ function onState() {
     mySel = teamSel = null; armed = null;
     if (!G.song || G.phase === 'lobby') { if (au.dataset.url) { au.pause(); au.removeAttribute('src'); delete au.dataset.url; } }
     if (lastKey.split(':')[0] !== G.phase) scrollTo(0, 0);
-    if (G.phase === 'reveal' && G.song && navigator.vibrate && lastKey) { const l = sayNow()[2]; if (l) try { navigator.vibrate(l > 0 ? [60, 60, 60] : 350); } catch (e) {} }
-    if (G.phase === 'reveal' && lastKey) { phaseAt = Date.now(); setTimeout(() => { if (G && G.phase === 'reveal') renderGame(); }, 720); }
+    if (G.phase === 'reveal' && lastKey) { phaseAt = Date.now(); for (const ms of [SUSP, SUSP + 720, SUSP * 3 + 20, SUSP * 3 + 740]) setTimeout(() => { if (G && G.phase === 'reveal') { renderGame(); fitTv(); } }, ms + 10); }
+    if (G.phase === 'guess' && G.song) preCover(SONGS[G.song.i].d);
     lastKey = key; sess.at = Date.now(); store.set('sess', sess);
   }
   au.loop = hasSong() && G.phase !== 'reveal'; // el fragment dura 30 s: mentre es juga, torna a començar
   if (hasSong() && au.dataset.url !== G.song.url) { au.dataset.url = au.src = G.song.url; if (G.phase === 'guess') tryPlay(); }
   if (!soundHere() && !au.paused) au.pause();
   paintAudio(); paintAway(); if (naming >= 0 && (G.phase !== 'lobby' || (!isHost() && myTeam() !== naming))) shutName();
-  if (G.phase === 'lobby') { paintCards(); show('lobby'); renderLobby(); } else { show('game'); renderGame(); }
+  if (G.phase === 'lobby') { document.body.classList.remove('last', 'over'); paintCards(); show('lobby'); renderLobby(); } else { show('game'); renderGame(); }
   fitTv();
 }
 const mins = n => n <= 60 ? n + ' s' : Math.floor(n / 60) + ' min' + (n % 60 ? ' ' + n % 60 + ' s' : '');
@@ -1551,24 +1626,27 @@ function sayNow() { // el que ha de saber cada mòbil en cada moment: un titular
 }
 function renderGame() {
   const t = myTeam(), mine = G.teams[t], T = G.teams[G.turn], name = i => teamName(i);
-  const guessing = G.phase === 'guess', stealing = G.phase === 'steal', shown = G.phase === 'reveal', my = playing();
+  const guessing = G.phase === 'guess', stealing = G.phase === 'steal', since = Date.now() - phaseAt, susp = G.phase === 'reveal' && !!G.song && since < SUSP, shown = G.phase === 'reveal' && !susp, my = playing(); // susp: la carta encara està tapada
+  const over = shown && !!G.winners && (!G.song || since >= SUSP * 3); // primer es veu l'any i després, la festa
   if (T.tl.length !== lastLen) { if (guessing) mySel = null; lastLen = T.tl.length; }
   if (guessing && my && T.sel !== teamSel) mySel = teamSel = T.sel; // la marca és de tot l'equip: mana l'últim toc de qualsevol dels seus mòbils
   const thieving = stealing && asked(me());
   // marcador: cartes i monedes de cada equip; el del torn, pintat del seu color
-  const sc = $('score'); sc.textContent = '';
-  G.teams.forEach((S, i) => {
+  const sc = $('score'), hold = susp && sc.children.length; if (!hold) sc.textContent = '';
+  if (!hold) G.teams.forEach((S, i) => { // mentre la carta és tapada, el marcador no diu qui l'ha guanyada
     if (!inGame(i)) return;
     const d = el('button', (i === G.turn ? 'now' : '') + (i === t ? ' us' : '')); tint(d, i); d.onclick = () => openCards(i);
     d.setAttribute('aria-label', `Veure les cartes de ${theTeam(i)}${i === t ? ', el vostre' : ''}`);
     d.append(el('span', 'tn', G.names[i] || TEAMS[i][0]), el('b', '', '🎴' + S.tl.length)); if (G.set.coins) d.append('🪙' + S.coins); sc.append(d);
   });
-  const [say, why, luck] = sayNow(), end = shown && !!G.song;
-  $('stage').className = 'stage' + (luck ? luck > 0 ? ' good' : ' bad' : ''); $('mark').hidden = !luck; document.body.classList.toggle('over', shown && !!G.winners); $('mark').className = 'mark' + (luck < 0 ? ' ko' : ''); $('mark').textContent = luck > 0 ? '✓' : '✕';
+  const [say, why, luck] = susp ? ['I l\'any és…', '', 0] : sayNow(), end = shown && !!G.song;
+  $('stage').className = 'stage' + (luck ? luck > 0 ? ' good' : ' bad' : ''); $('mark').hidden = !luck; document.body.classList.toggle('over', over); $('mark').className = 'mark' + (luck < 0 ? ' ko' : ''); $('mark').textContent = luck > 0 ? '✓' : '✕';
   if ($('say').textContent !== say) $('say').textContent = say; $('why').textContent = why; $('say').style.color = luck ? '' : TEAMS[stealing ? G.ask : shown && G.thief >= 0 ? G.thief : G.turn][2];
-  $('stage').hidden = shown && !G.song && !!G.winners;
-  $('timer').hidden = $('secs').hidden = !(guessing || stealing); $('music').hidden = !G.song; $('rev').hidden = !(shown && G.song);
-  if (shown && G.song) { const s = SONGS[G.song.i]; $('rY').textContent = s.y; $('rT').textContent = s.t; $('rA').textContent = s.a; }
+  $('stage').hidden = over && !G.song;
+  $('timer').hidden = $('secs').hidden = !(guessing || stealing); $('music').hidden = !G.song; $('rev').hidden = !(susp || end); $('rev').classList.toggle('back', susp); if (!end) { $('rY').textContent = $('rT').textContent = $('rA').textContent = ''; paintCover($('rC'), ''); }
+  if (end) { paintCover($('rC'), SONGS[G.song.i].d); const s = SONGS[G.song.i]; $('rY').textContent = s.y; $('rT').textContent = s.t; $('rA').textContent = s.a; }
+  const run = end && T.res.ok ? streakOf(G.turn) : 0; $('hot').hidden = run < 3; $('hot').textContent = run < 3 ? '' : `${run} seguides! 🔥`;
+  if (!susp) paintLast(t);
   // una línia per equip que hi ha jugat: què ha dit i què guanya o perd
   const rs = $('res'); rs.textContent = ''; rs.hidden = !end;
   if (end) for (const i of [G.turn, ...G.stealers]) {
@@ -1586,7 +1664,7 @@ function renderGame() {
   // les cartes de l'equip que juga; només es veuen els llocs que aquest mòbil pot tocar o que algú ha triat
   const seen = my || G.set.live || stealing, sel = guessing ? (my ? mySel : seen ? T.sel : null) : T.sel;
   $('tlTitle').textContent = t === G.turn ? 'Les vostres cartes' : 'Les cartes de ' + theTeam(G.turn);
-  const tl = $('tl'), sig = JSON.stringify([G.gid, G.round, G.phase, my, thieving, mySel, sel, T.tl, G.teams.map(S => S.st), G.ask, t, G.thief]);
+  const tl = $('tl'), sig = JSON.stringify([G.gid, G.round, G.phase, my, thieving, mySel, sel, T.tl, G.teams.map(S => S.st), G.ask, t, G.thief, susp]);
   if (tl.dataset.sig !== sig) { // si no ha canviat res no es refà: un toc a mig fer es perdria
     tl.dataset.sig = sig; tl.textContent = '';
     const slot = i => {
@@ -1607,7 +1685,13 @@ function renderGame() {
         if (k === at) tl.append(cardEl(song, true));
         if (k < base.length) tl.append(cardEl(base[k]));
       }
-    } else { T.tl.forEach((idx, k) => { slot(k); tl.append(cardEl(idx, guessing && idx === T.got)); }); slot(T.tl.length); }
+    } else if (susp) T.tl.filter(x => x !== G.song.i).forEach(x => tl.append(cardEl(x)));
+    else { T.tl.forEach((idx, k) => { slot(k); tl.append(cardEl(idx, guessing && idx === T.got)); }); slot(T.tl.length); }
+  }
+  // el moment de girar la carta: so, vibració i vol. Un sol cop per cançó
+  if (end && seenKey !== G.gid + ':' + G.round) {
+    seenKey = G.gid + ':' + G.round;
+    if (since < SUSP + 2500) { fx(T.res.ok ? 'ok' : G.thief >= 0 ? 'roba' : 'ko'); if (luck) buzz(luck > 0); if (T.res.ok || G.thief >= 0) flyCard($('rev'), tl); }
   }
   // gastar monedes: només el que es pot pagar
   for (const [id, kind, price, label] of [['bSkip', 'skip', 1, 'Una altra cançó'], ['bBuy', 'buy', CARD_PRICE, 'Compra una carta']]) {
@@ -1615,28 +1699,78 @@ function renderGame() {
   }
   $('coinBox').hidden = !(guessing && my && G.set.coins && T.coins >= 1);
   $('bOwn').hidden = !mine || t === G.turn; $('bOwn').textContent = mine ? `🎴 Mira les vostres cartes (${mine.tl.length})` : '';
-  paintCards();
+  if (!susp) paintCards();
   // victòria
   const w = $('winBox'); w.textContent = '';
-  if (shown && G.winners) {
+  if (over) {
     const names = G.winners.map(i => G.winners.length > 1 ? teamName(i) : theTeam(i)).join(' i '), us = G.winners.includes(t), tie = G.winners.length > 1;
     const box = el('div', 'win'); box.append(el('strong', '', us && !tie ? 'Heu guanyat!' : (tie ? 'Empat: ' : 'Guanya ') + names), el('div', '', us || t < 0 ? 'Enhorabona, quins temacles!' : 'Una altra vegada serà.'));
     w.append(box);
   }
-  if (shown && G.winners) { saveGame(); const sig = G.mid + ':' + G.log.length; if ($('sum').dataset.sig !== sig) { $('sum').dataset.sig = sig; $('sum').textContent = ''; $('sum').append(...summary(record())); } }
-  $('sum').hidden = !(shown && G.winners);
+  if (over) { saveGame(); const sig = G.mid + ':' + G.log.length; if ($('sum').dataset.sig !== sig) { $('sum').dataset.sig = sig; $('sum').textContent = ''; $('sum').append(...summary(record())); } }
+  $('sum').hidden = !over; if (over) party(t); else $('photo').hidden = true;
   // botó principal
   const m = $('bMain');
   $('bNo').hidden = !thieving; m.hidden = false; m.disabled = false;
   if (guessing && my) { m.textContent = mySel == null ? 'Toca on va la cançó' : 'Confirma'; m.disabled = mySel == null; }
   else if (thieving) { m.textContent = mySel == null ? 'Toca un lloc per robar-la' : 'Roba-la (1 🪙)'; m.disabled = mySel == null; }
-  else if (shown && isHost()) { m.textContent = G.winners ? 'Torna a la sala' : 'Torn següent'; m.disabled = Date.now() - phaseAt < 700; } // un doble toc a «Confirma» no s'ha de saltar el resultat
+  else if (shown && isHost()) { m.textContent = G.winners ? 'Torna a la sala' : 'Torn següent'; m.disabled = since < SUSP + 700 || (!!G.winners && !!G.song && since < SUSP * 3 + 700); } // un doble toc a «Confirma» no s'ha de saltar el resultat
   else m.hidden = true;
   $('gBar').hidden = m.hidden; // a qui no li toca fer res, no li surt cap botó
   paintHand($('handG')); $('gCode').textContent = 'Codi per entrar: ' + sess.code; $('sndG').hidden = !isHost(); paintSnd($('segA2'));
   $('bQuitG').textContent = quitArmed ? 'Segur? La partida continuarà i hi podràs tornar' : 'Surt de la partida';
   paintAudio(); tick(); refocus();
 }
+
+// encerts seguits d'un equip en els seus torns
+function streakOf(i) { let n = 0; for (let k = G.log.length - 1; k >= 0; k--) { if (G.log[k][1] !== i) continue; if (!G.log[k][2]) break; n++; } return n; }
+function paintLast(t) { // a algun equip només li falta una carta
+  const near = G.winners ? [] : G.teams.map((_, i) => i).filter(i => inGame(i) && G.teams[i].tl.length === GOAL - 1), p = $('last'), on = near.length > 0;
+  document.body.classList.toggle('last', on); if (p.hidden === on) p.hidden = !on; if (!on) return;
+  const mine = near.includes(t), rest = near.filter(i => i !== t).map(i => 'a ' + theTeam(i));
+  const txt = near.includes(G.turn) && G.phase !== 'reveal' ? (G.turn === t ? 'Última carta! Si l\'encerteu, guanyeu.' : `Última carta! Si ${theTeam(G.turn)} l'encerta, guanya.`)
+    : [mine ? 'Només us falta una carta!' : '', rest.length ? (mine ? 'I també ' : 'Només li falta una carta ').replace(/li(?= falta)/, rest.length > 1 ? 'els' : 'li') + rest.join(' i ') + '!' : ''].filter(Boolean).join(' ');
+  if (p.textContent !== txt) p.textContent = txt;
+}
+
+/* ====== Festa final: confeti i una imatge amb la línia guanyadora ====== */
+let photo = null; // el fitxer, fet abans de tocar el botó: el mòbil només deixa compartir just després del toc
+function party(t) {
+  const key = G.gid + ':' + G.mid + ':' + G.log.length; if (partyKey === key) { $('photo').hidden = !photo; return; } partyKey = key; photo = null; $('photo').hidden = true;
+  const w = G.winners.includes(t) ? t : G.winners[0]; if (w == null) return;
+  if (Date.now() - phaseAt < SUSP * 3 + 3000) { confetti([...G.winners.map(i => TEAMS[i][1]), ...G.winners.map(i => TEAMS[i][2]), '#fff3d8']); fx('win'); }
+  drawPhoto(w, G.teams[w].tl.map(i => SONGS[i])).then(b => { if (!b || partyKey !== key || !G) return; photo = new File([b], 'temacle.png', { type: 'image/png' });
+    const im = $('phI'); if (im.src) URL.revokeObjectURL(im.src); im.src = URL.createObjectURL(b); im.alt = `La línia de cançons de ${theTeam(w)}`; $('photo').hidden = !document.body.classList.contains('over'); }).catch(() => {});
+}
+const loadCover = d => Promise.race([coverOf(d), new Promise(ok => setTimeout(ok, 6000, ''))]).then(u => u ? new Promise(ok => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = () => ok(null); setTimeout(ok, 6000, null); im.src = u + '?foto'; }) : null);
+async function drawPhoto(w, songs) {
+  const title = 'Guanya ' + theTeam(w), [, col, ink] = TEAMS[w];
+  const [ims] = await Promise.all([Promise.all(songs.map(s => loadCover(s.d))), document.fonts ? Promise.race([Promise.all([document.fonts.load('400 40px Shrikhand'), document.fonts.load('800 30px Figtree')]), new Promise(ok => setTimeout(ok, 3000))]).catch(() => {}) : 0]);
+  const W = 1080, P = 48, top = 300, h = 178, gap = 18, cw = (W - 2 * P - gap) / 2, rows = Math.ceil(songs.length / 2), H = top + rows * (h + gap) + 92, cv = el('canvas'), x = cv.getContext('2d'); cv.width = W; cv.height = H;
+  const F = (n, big) => big ? `400 ${n}px Shrikhand, Georgia, serif` : `800 ${n}px Figtree, system-ui, sans-serif`;
+  const box = (a, b, c, d, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + c, b, a + c, b + d, r); x.arcTo(a + c, b + d, a, b + d, r); x.arcTo(a, b + d, a, b, r); x.arcTo(a, b, a + c, b, r); x.closePath(); };
+  const cut = (t, max) => { if (x.measureText(t).width <= max) return t; while (t && x.measureText(t + '…').width > max) t = t.slice(0, -1); return t.trim() + '…'; };
+  const wrap = (t, max, n) => { const out = ['']; for (const p of t.split(' ')) { const l = out[out.length - 1], j = l ? l + ' ' + p : p; if (!l || x.measureText(j).width <= max) out[out.length - 1] = j; else if (out.length < n) out.push(p); else { out[n - 1] = j; break; } } return out.map(l => cut(l, max)); };
+  x.fillStyle = '#f7dfb0'; x.fillRect(0, 0, W, H);
+  [['#6b2a1a', 250], ['#c23b1e', 205], ['#ee7b22', 155], ['#f6b53c', 105]].forEach(([c, r]) => { x.fillStyle = c; x.beginPath(); x.arc(W, 0, r, 0, 7); x.fill(); });
+  x.textBaseline = 'alphabetic'; x.fillStyle = '#c23b1e'; x.font = F(104, 1); x.fillText('Temacle', P, 132);
+  let n = 52; x.font = F(n); while (n > 26 && x.measureText('🏆 ' + title).width > W - 2 * P - 64) x.font = F(n -= 2);
+  x.fillStyle = col; box(P, 176, Math.min(W - 2 * P, x.measureText('🏆 ' + title).width + 64), 88, 44); x.fill(); x.fillStyle = '#2f150c'; x.textBaseline = 'middle'; x.fillText('🏆 ' + title, P + 32, 222, W - 2 * P - 64); x.textBaseline = 'alphabetic';
+  songs.forEach((s, i) => { // es llegeix de dalt a baix i d'esquerra a dreta
+    const a = P + (i % 2) * (cw + gap), b = top + (i >> 1) * (h + gap), c = h - 28, tx = a + c + 34, tw = cw - c - 52;
+    x.fillStyle = ['#ee7b22', '#f6b53c', '#c23b1e'][Math.floor(s.y / 10) % 3]; box(a, b, cw, h, 24); x.fill();
+    x.save(); box(a + 14, b + 14, c, c, 14); x.clip(); if (ims[i]) x.drawImage(ims[i], a + 14, b + 14, c, c); else { x.fillStyle = '#2a130c'; x.fillRect(a + 14, b + 14, c, c); x.fillStyle = col; x.beginPath(); x.arc(a + 14 + c / 2, b + 14 + c / 2, 28, 0, 7); x.fill(); } x.restore();
+    x.fillStyle = Math.floor(s.y / 10) % 3 === 2 ? '#fff3d8' : '#2f150c'; x.font = F(50, 1); x.fillText(s.y, tx, b + 60);
+    x.font = F(25); const L = wrap(s.t, tw, 2); L.forEach((l, k) => x.fillText(l, tx, b + 94 + k * 28)); x.font = '500 21px Figtree, system-ui, sans-serif'; x.fillText(cut(s.a, tw), tx, b + 94 + L.length * 28);
+  });
+  x.fillStyle = '#74492f'; x.font = F(30); x.textAlign = 'center'; x.fillText('temacle.github.io', W / 2, H - 38);
+  return new Promise(ok => cv.toBlob(ok, 'image/png'));
+}
+$('phB').onclick = async () => {
+  if (!photo) return;
+  if (!PC.matches && navigator.canShare && navigator.canShare({ files: [photo] })) { try { await navigator.share({ files: [photo] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = el('a'); a.href = $('phI').src; a.download = 'temacle.png'; document.body.append(a); a.click(); a.remove();
+};
 
 /* ====== Resum de la partida i historial ======
    Cada mòbil es desa les partides acabades. Només en surten si s'entra amb Google. */
@@ -1830,11 +1964,11 @@ async function startSolo(mode, nova) {
   } catch (e) { $('sErr').textContent = 'No s\'ha pogut començar. Comprova la connexió i torna-ho a provar.'; paintSolo(); } finally { $('sNova').disabled = false; }
 }
 function takeSolo(g) { // arriba l'estat nou de la partida
-  const s = S; if (!s.g || s.g.ph !== g.ph) scrollTo(0, 0); s.g = g; /* amb moltes cartes, el resultat quedaria fora de la pantalla */ s.busy = false; s.err = '';
+  const s = S, had = !!s.g; if (!s.g || s.g.ph !== g.ph) scrollTo(0, 0); s.g = g; /* amb moltes cartes, el resultat quedaria fora de la pantalla */ s.busy = false; s.err = '';
   if (!s.xt && [g.cur || g.last.c[0], ...g.tl.map(c => c[0])].some(d => !songOf(d))) { s.xt = 1; s.busy = true; (extLoad = loadExtras()).then(() => { if (S === s) takeSolo(g); }); return; } // potser és una de les aprovades fa poc
   if (!songOf(g.cur || g.last.c[0]) || g.tl.some(c => !songOf(c[0]))) { if (!tabStore.getItem('qa.sol')) { tabStore.setItem('qa.sol', 1); location.reload(); return; } s.err = 'Hi ha una versió nova del joc. Recarrega la pàgina.'; } // la llista de cançons ha canviat
   if (g.ph === 'guess') { s.sel = null; s.limit = Date.now() + g.left; loadSolo(); }
-  else { s.end = 0; au.loop = false; if (navigator.vibrate) try { navigator.vibrate(g.last.ok ? [60, 60, 60] : 350); } catch (e) {} s.at = Date.now(); setTimeout(() => { if (S === s) drawSolo(); }, 720); }
+  else { s.end = 0; au.loop = false; s.at = had ? Date.now() : 0; for (const ms of [SUSP, SUSP + 720]) setTimeout(() => { if (S === s) drawSolo(); }, ms + 10); }
   drawSolo();
 }
 async function loadSolo() {
@@ -1844,7 +1978,7 @@ async function loadSolo() {
     const o = lookFail ? null : await soloAsk('salta', { mode: s.mode, id: s.g.id, n: s.g.n, d }).catch(() => null); if (S !== s || s.g.cur !== d) return;
     if (o && o.g && o.g.cur !== d) takeSolo(o.g); else { s.err = 'No puc carregar la cançó. Comprova la connexió.'; drawSolo(); } return;
   }
-  s.url = url; s.err = ''; au.dataset.url = au.src = url; au.loop = true; s.end = Math.min(s.limit, Date.now() + SOLO.secs * 1000); // el temps comença quan la cançó és a punt
+  s.url = url; s.err = ''; preCover(d); au.dataset.url = au.src = url; au.loop = true; s.end = Math.min(s.limit, Date.now() + SOLO.secs * 1000); // el temps comença quan la cançó és a punt
   au.play().then(() => { audioOk = true; }, () => {}).then(() => { if (S === s) drawSolo(); }); drawSolo();
 }
 async function soloDo(what, b) {
@@ -1856,15 +1990,17 @@ async function soloDo(what, b) {
   } catch (e) { if (S !== s) return; if (s.srv && !account()) { openSolo(); return; } s.busy = false; s.retry = Date.now() + 3000; s.err = 'Sense connexió. Torna-ho a provar.'; drawSolo(); }
 }
 function drawSolo() {
-  if (!S || !S.g) return; const g = S.g, end = g.ph !== 'guess', over = g.ph === 'over', L = g.last, left = SOLO.errs - g.errs;
-  $('sHits').textContent = g.hits; $('sErrs').textContent = `${half(Math.min(g.errs, SOLO.errs))} de ${SOLO.errs}`; $('sBest').textContent = Math.max(soloBest(), g.hits);
+  if (!S || !S.g) return; const g = S.g, since = Date.now() - (S.at || 0), susp = g.ph !== 'guess' && since < SUSP, end = g.ph !== 'guess' && !susp, over = g.ph === 'over' && !susp, L = g.last, left = SOLO.errs - g.errs;
+  if (!susp) $('sHits').textContent = g.hits; if (!susp) $('sErrs').textContent = `${half(Math.min(g.errs, SOLO.errs))} de ${SOLO.errs}`; if (!susp) $('sBest').textContent = Math.max(soloBest(), g.hits);
   $('sStage').className = 'stage' + (end ? L.ok ? ' good' : ' bad' : ''); $('sMark').hidden = !end; $('sMark').className = 'mark' + (end && !L.ok ? ' ko' : ''); $('sMark').textContent = end && L.ok ? '✓' : '✕';
-  $('sSay').textContent = end ? L.ok ? 'Encertada!' : L.s == null ? 'S\'ha acabat el temps' : 'Has fallat' : 'On va?';
-  $('sWhy').textContent = !end ? S.url ? g.hint ? `Pista: és d'entre el ${g.hint} i el ${g.hint + 9}.` : 'Escolta la cançó i toca on va.' : S.err ? '' : 'Buscant la cançó…' : over ? g.errs >= SOLO.errs ? 'Has arribat als 3 errors. S\'ha acabat la partida.' : 'Has passat totes les cançons!' : L.ok ? 'La carta és teva.' : left <= 1 ? 'Un error més i s\'acaba la partida.' : `Et queden ${half(left)} errors.`;
-  $('sRev').hidden = !end; if (end) { const s = songOf(L.c[0]); $('sY').textContent = L.c[1]; $('sT').textContent = s ? s.t : ''; $('sA').textContent = s ? s.a : ''; }
-  $('sTimer').hidden = $('sSecs').hidden = end; $('sMus').hidden = !S.url; $('sPlay').textContent = au.paused ? '▶' : '❚❚'; $('sPlay').classList.toggle('spin', !au.paused);
-  $('sHint').textContent = S.err || (!end && S.url && au.paused ? 'Toca ▶ per sentir la cançó.' : '');
-  $('sTip').hidden = !S.url || !soloCanHint(g); $('sTip').disabled = !!S.busy;
+  $('sSay').textContent = susp ? 'I l\'any és…' : end ? L.ok ? 'Encertada!' : L.s == null ? 'S\'ha acabat el temps' : 'Has fallat' : 'On va?';
+  $('sWhy').textContent = susp ? '' : !end ? S.url ? g.hint ? `Pista: és d'entre el ${g.hint} i el ${g.hint + 9}.` : 'Escolta la cançó i toca on va.' : S.err ? '' : 'Buscant la cançó…' : over ? g.errs >= SOLO.errs ? 'Has arribat als 3 errors. S\'ha acabat la partida.' : 'Has passat totes les cançons!' : L.ok ? 'La carta és teva.' : left <= 1 ? 'Un error més i s\'acaba la partida.' : `Et queden ${half(left)} errors.`;
+  $('sRev').hidden = !(susp || end); $('sRev').classList.toggle('back', susp); if (!end) { $('sY').textContent = $('sT').textContent = $('sA').textContent = ''; paintCover($('sC'), ''); }
+  const run = end && L.ok ? g.h.match(/[^0]*$/)[0].length : 0; $('sHot').hidden = run < 3; $('sHot').textContent = run < 3 ? '' : `${run} seguides! 🔥`;
+  if (end) { paintCover($('sC'), L.c[0]); const s = songOf(L.c[0]); $('sY').textContent = L.c[1]; $('sT').textContent = s ? s.t : ''; $('sA').textContent = s ? s.a : ''; }
+  $('sTimer').hidden = $('sSecs').hidden = susp || end; $('sMus').hidden = !S.url; $('sPlay').textContent = au.paused ? '▶' : '❚❚'; $('sPlay').classList.toggle('spin', !au.paused);
+  $('sHint').textContent = S.err || (!end && !susp && S.url && au.paused ? 'Toca ▶ per sentir la cançó.' : '');
+  $('sTip').hidden = susp || !S.url || !soloCanHint(g); $('sTip').disabled = !!S.busy;
   const w = $('sWin'); w.textContent = '';
   if (over) {
     const b = el('div', 'win'); b.append(el('strong', '', plural(g.hits, 'encert', 'encerts')), el('div', '', [g.rec && g.hits ? 'Rècord nou!' : '', g.gain != null ? `+${g.gain} punts` : ''].filter(Boolean).join(' · ')), el('div', 'sq', squares(g.h)));
@@ -1872,23 +2008,26 @@ function drawSolo() {
     if (S.srv && prof && g.gain && levelOf(prof.xp) > levelOf(prof.xp - g.gain)) b.append(el('div', '', `Puges al nivell ${levelOf(prof.xp)}: ${levelName(levelOf(prof.xp))}`)); w.append(b);
   }
   document.body.classList.toggle('over', over); $('sEnd').hidden = !over; $('sQuit').hidden = over;
-  const tl = $('sTl'), sig = JSON.stringify([g.id, g.n, g.ph, g.cur, S.sel, S.busy]);
+  const tl = $('sTl'), sig = JSON.stringify([g.id, g.n, g.ph, g.cur, S.sel, S.busy, susp]);
   if (tl.dataset.sig !== sig) {
-    tl.dataset.sig = sig; tl.textContent = ''; const base = end && L.ok ? g.tl.filter(c => c[0] !== L.c[0]) : g.tl, ids = base.map(c => SONGS.findIndex(s => s.d === c[0]));
+    tl.dataset.sig = sig; tl.textContent = ''; const base = (susp || end) && L.ok ? g.tl.filter(c => c[0] !== L.c[0]) : g.tl, ids = base.map(c => SONGS.findIndex(s => s.d === c[0]));
     for (let k = 0; k <= base.length; k++) {
-      if (!end) { const b = el('button', 'slot' + (S.sel === k ? ' on' : ''), (S.sel === k ? '● ' : '＋ ') + slotLabel(ids, k)); b.dataset.i = k; b.disabled = !!S.busy; b.setAttribute('aria-pressed', S.sel === k); b.onclick = () => { S.sel = k; drawSolo(); }; tl.append(b); }
+      if (susp) { /* només les cartes que ja hi eren */ }
+      else if (!end) { const b = el('button', 'slot' + (S.sel === k ? ' on' : ''), (S.sel === k ? '● ' : '＋ ') + slotLabel(ids, k)); b.dataset.i = k; b.disabled = !!S.busy; b.setAttribute('aria-pressed', S.sel === k); b.onclick = () => { S.sel = k; drawSolo(); }; tl.append(b); }
       else { if (L.s === k && !L.ok) tl.append(el('p', 'slot bad', '✕ Has dit aquí')); if (L.at === k) tl.append(cardEl(SONGS.findIndex(s => s.d === L.c[0]), true)); }
       if (k < base.length) tl.append(cardEl(ids[k]));
     }
   }
+  if (end && S.seen !== g.n && S.at) { S.seen = g.n; if (since < SUSP + 2500) { fx(L.ok ? 'ok' : 'ko'); buzz(L.ok); if (L.ok) flyCard($('sRev'), tl); if (over && g.rec && g.hits) { confetti(['#f6b53c', '#ee7b22', '#c23b1e', '#1f6b50', '#fff3d8']); setTimeout(fx, 700, 'win'); } } }
   const m = $('sMain'); m.disabled = !!S.busy;
-  if (!end) { const stuck = !S.url && S.err; m.textContent = stuck ? 'Torna-ho a provar' : S.sel == null ? 'Toca on va la cançó' : 'Confirma'; if (!stuck && S.sel == null) m.disabled = true; }
-  else { m.textContent = !over ? 'Cançó següent' : S.mode === 'dia' ? 'Comparteix el resultat' : 'Una altra partida'; if (Date.now() - S.at < 700) m.disabled = true; } // un doble toc no s'ha de saltar el resultat
+  if (susp) { m.textContent = 'Cançó següent'; m.disabled = true; }
+  else if (!end) { const stuck = !S.url && S.err; m.textContent = stuck ? 'Torna-ho a provar' : S.sel == null ? 'Toca on va la cançó' : 'Confirma'; if (!stuck && S.sel == null) m.disabled = true; }
+  else { m.textContent = !over ? 'Cançó següent' : S.mode === 'dia' ? 'Comparteix el resultat' : 'Una altra partida'; if (since < SUSP + 700) m.disabled = true; } // un doble toc no s'ha de saltar el resultat
   tickSolo(); refocus();
 }
 function tickSolo() {
   if (!S || !S.g || S.g.ph !== 'guess') return;
-  const left = S.end ? Math.max(0, S.end - Date.now()) : SOLO.secs * 1000; $('sBar').style.transform = `scaleX(${left / (SOLO.secs * 1000)})`; $('sTimer').classList.toggle('hot', left < 6000); $('sSecs').textContent = Math.ceil(left / 1000) + ' s';
+  const left = S.end ? Math.max(0, S.end - Date.now()) : SOLO.secs * 1000; $('sBar').style.transform = `scaleX(${left / (SOLO.secs * 1000)})`; $('sTimer').classList.toggle('hot', left < 6000); ticTac(left); $('sSecs').textContent = Math.ceil(left / 1000) + ' s';
   if (S.end && !left && !S.busy && !(S.retry > Date.now())) soloDo('juga', { s: S.sel }); // si ja havia tocat un lloc, val encara que no hagi confirmat
 }
 setInterval(tickSolo, 250);
@@ -1958,7 +2097,7 @@ function award(ids, loud) {
   const h = store.get('ins') || {}, add = INS.filter(x => ids.includes(x[0]) && !h[x[0]]); if (!add.length) return;
   for (const x of add) h[x[0]] = soloDay(Date.now()); store.set('ins', h); paintIns();
   if (!loud) return;
-  toast((add.length > 1 ? 'Insígnies noves: ' : 'Insígnia nova: ') + add.map(x => x[1] + ' ' + x[2]).join(', '));
+  setTimeout(toast, SUSP && SUSP + 300, (add.length > 1 ? 'Insígnies noves: ' : 'Insígnia nova: ') + add.map(x => x[1] + ' ' + x[2]).join(', '));
   if (account()) ask('insignies', { ins: h }).catch(() => {}); // si ara no pot ser, hi aniran quan se sincronitzi
 }
 function insOfGames(loud) { // les de grup surten de l'historial
@@ -2125,7 +2264,7 @@ function tick() {
   if (Date.now() - lastTick > 6000) onWake(); lastTick = Date.now();
   if (!G || (G.phase !== 'guess' && G.phase !== 'steal')) return;
   const left = Math.max(0, G.endsAt - hostNow()), f = Math.min(1, left / (phaseSecs() * 1000));
-  $('tbar').style.transform = `scaleX(${f})`; $('timer').classList.toggle('hot', left < 6000);
+  $('tbar').style.transform = `scaleX(${f})`; $('timer').classList.toggle('hot', left < 6000); ticTac(left);
   const n = Math.min(phaseSecs(), Math.ceil(left / 1000)); $('secs').textContent = n > 60 ? Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0') : n + ' s';
 }
 setInterval(tick, 250);
