@@ -1006,7 +1006,7 @@ let ready = false;          // amfitrió: ja hem comprovat que ningú no ha pres
 let stale = false;          // amfitrió: tornem d'una aturada (mòbil bloquejat, recàrrega o relleu)
 let loadTok = 0, lastHb = 0, lastTick = Date.now(), handing = false;
 let armed = null, lastLen = 0, asking = 0; // asking: quan l'amfitrió ha tocat «Torn següent» i encara ha de dir si hi ha moneda
-let mySel = null, teamSel = null, lastKey = '', muted = !!store.get('muted'), quitArmed = false;
+let mySel = null, teamSel = null, lastKey = '', muted = false, quitArmed = false;
 const isHost = () => !!G && G.host === ME;
 const me = () => G && G.players.find(p => p.id === ME);
 const myTeam = () => { const p = me(); return p ? p.t : -1; };
@@ -1230,6 +1230,7 @@ function onAction(a) {
     return;
   }
   if (a.t === 'name') { if (p && p.t === a.i && p.t >= 0 && G.phase === 'lobby') { G.names[a.i] = cleanName(a.n); pub(); } return; } // cadascú pot batejar el seu equip
+  if (a.t === 'snd') { if (p && a.r === G.round && G.phase === 'guess' && G.hold && sounder(p)) startClock(); return; }
   if (!p || p.t < 0 || a.r !== G.round) return; // a.r: que un toc endarrerit no compti per a la cançó següent
   const T = G.teams[G.turn], validSlot = Number.isInteger(a.s) && a.s >= 0 && a.s <= T.tl.length;
   if (G.phase === 'guess' && playsFor(p)) {
@@ -1277,26 +1278,29 @@ async function nextRound() {
     await new Promise(ok => setTimeout(ok, 4000)); if (tok !== loadTok || !isHost()) return;
   }
   if (!url) { finish(); return; }
-  G.round++; G.song = { i, url, at: Date.now() }; G.phase = 'guess'; G.endsAt = Date.now() + G.set.secs * 1000 + 1500; pub(); armTimer();
+  G.round++; G.song = { i, url, at: Date.now() }; G.phase = 'guess'; G.hold = true; G.endsAt = Date.now() + HOLD; pub(); armTimer();
 }
+const HOLD = 30000; // el temps no comença fins que la cançó sona (G.hold), però tampoc no espera per sempre
+const sounder = p => G.set.snd === 'tv' ? !!p.tv : G.set.snd === 'host' ? p.id === G.host : playsFor(p); // qui ha de dir que ja sona
+function startClock() { G.hold = false; G.endsAt = Date.now() + G.set.secs * 1000 + 500; pub(); armTimer(); }
 async function resumeRound() { // la partida ha estat aturada: el temps torna a començar, perquè ningú no perdi la carta per això
   clearTimeout(hostTimer); const tok = ++loadTok;
   if (Date.now() - G.song.at > 5 * 60000) { // els enllaços de Deezer caduquen
     const url = await findPreview(SONGS[G.song.i]); if (tok !== loadTok || !isHost() || (G.phase !== 'guess' && G.phase !== 'steal')) return;
     if (url) G.song = { i: G.song.i, url, at: Date.now() };
   }
-  G.endsAt = Date.now() + phaseSecs() * 1000 + 1500; pub(); armTimer();
+  G.hold = G.phase === 'guess'; G.endsAt = Date.now() + (G.hold ? HOLD : phaseSecs() * 1000 + 1500); pub(); armTimer();
 }
 const phaseSecs = () => G.phase === 'steal' ? STEAL_SECS : G.set.secs;
 function armTimer() {
   clearTimeout(hostTimer);
   hostTimer = setTimeout(() => {
     if (!isHost() || (G.phase !== 'guess' && G.phase !== 'steal')) return;
-    if (Date.now() - lastTick > 6000) onWake(); else if (!ready) armTimer(); else if (G.phase === 'guess') endGuess(); else { G.teams[G.ask].pass = true; askNext(); } // sense connexió no es tanca la ronda
+    if (Date.now() - lastTick > 6000) onWake(); else if (!ready) armTimer(); else if (G.phase === 'guess') G.hold ? startClock() : endGuess(); else { G.teams[G.ask].pass = true; askNext(); } // sense connexió no es tanca la ronda
   }, Math.max(ready ? 0 : 1000, G.endsAt - Date.now()));
 }
 function endGuess() { // l'equip del torn ja ha posat la carta: ara els altres la poden robar
-  clearTimeout(hostTimer);
+  clearTimeout(hostTimer); G.hold = false;
   if (G.teams[G.turn].sel == null) reveal(); else askNext();
 }
 function askNext() { // pregunta al següent equip, per ordre de torn, si la vol robar
@@ -1446,18 +1450,27 @@ let audioOk = false;
 const soundHere = () => !G || (G.set.snd === 'tv' ? !!(me() && me().tv) : G.set.snd !== 'host' || isHost());
 const hasSong = () => !!G && G.phase !== 'lobby' && G.phase !== 'loading' && !!G.song && soundHere();
 function play() { return au.play().then(() => { audioOk = true; paintAudio(); }, () => paintAudio()); }
+let sndAt = 0;
+function sndOk() { // avisa l'amfitrió que la cançó ja sona aquí i que pot començar el temps
+  if (!G || !G.hold || G.phase !== 'guess' || !me() || !sounder(me()) || !hasSong() || au.dataset.url !== G.song.url || Date.now() - sndAt < 400) return;
+  if (muted || (!au.paused && au.readyState > 2)) { sndAt = Date.now(); act({ t: 'snd' }); }
+}
 function tryPlay() { if (!muted && hasSong()) play(); }
 function unlock() { if (audioOk || cardMode || (S && S.url)) return; if (hasSong()) { tryPlay(); return; } delete au.dataset.url; au.loop = false; au.src = SILENCE; play(); }
 document.addEventListener('click', e => { if (!e.target.closest('#bPlay,#bSnd')) unlock(); }, true);
 $('bSnd').onclick = () => { muted = false; store.set('muted', false); unlock(); paintAudio(); };
-$('bPlay').onclick = () => { if (!hasSong()) return; muted = !au.paused; store.set('muted', muted); if (muted) au.pause(); else play(); paintAudio(); };
+$('bPlay').onclick = () => { // aturar-la mentre es juga en silencia aquest mòbil tota la partida; si és l'únic que sona, o ja s'ha vist l'any, només atura aquesta cançó
+  if (!hasSong()) return; const stop = !au.paused; muted = stop && G.phase !== 'reveal'; store.set('muted', muted && G.set.snd === 'all' ? G.gid : false);
+  if (stop) au.pause(); else play(); paintAudio(); sndOk();
+};
+au.addEventListener('playing', sndOk);
 au.onplay = au.onpause = au.onended = () => paintAudio();
 const playing = () => !!me() && playsFor(me()); // aquest mòbil juga el torn d'ara
 function paintAudio() {
   const here = soundHere();
   $('bPlay').textContent = !here ? '📻' : au.paused ? '▶' : '❚❚'; $('bPlay').classList.toggle('spin', !here || !au.paused); $('bPlay').disabled = !here;
   $('bSnd').hidden = !G || !here || muted || audioOk;
-  $('hint').textContent = !hasSong() && here ? '' : !here ? G.set.snd === 'tv' ? 'La cançó sona a la tele.' : 'La cançó sona al mòbil de l\'amfitrió.' : G.phase !== 'guess' ? '' : muted ? 'Tens el so apagat en aquest mòbil.' : au.paused ? 'Toca ▶ per sentir la cançó.' : '';
+  $('hint').textContent = !hasSong() && here ? '' : !here ? G.set.snd === 'tv' ? 'La cançó sona a la tele.' : 'La cançó sona al mòbil de l\'amfitrió.' : G.phase !== 'guess' ? '' : muted ? 'Tens el so apagat en aquest mòbil.' : au.paused ? 'Toca ▶ per sentir la cançó.' + (G.hold ? ' El temps t\'espera.' : '') : '';
 }
 
 /* ====== Cartes impreses ======
@@ -1538,7 +1551,7 @@ function onState() {
   if (!G) return;
   const key = G.phase + ':' + G.round;
   if (key !== lastKey) { // canvi de fase
-    mySel = teamSel = null; armed = null; asking = 0;
+    mySel = teamSel = null; armed = null; asking = 0; muted = store.get('muted') === G.gid;
     if (!G.song || G.phase === 'lobby') { if (au.dataset.url) { au.pause(); au.removeAttribute('src'); delete au.dataset.url; } }
     if (lastKey.split(':')[0] !== G.phase) toTop();
     if (G.phase === 'reveal' && lastKey) { phaseAt = Date.now(); for (const ms of [SUSP, SUSP + 720, SUSP * 3 + 20, SUSP * 3 + 740]) setTimeout(() => { if (G && G.phase === 'reveal') { renderGame(); fitTv(); } }, ms + 10); }
@@ -2016,7 +2029,7 @@ async function loadSolo() {
     const o = lookFail ? null : await soloAsk('salta', { mode: s.mode, id: s.g.id, n: s.g.n, d }).catch(() => null); if (S !== s || s.g.cur !== d) return;
     if (o && o.g && o.g.cur !== d) takeSolo(o.g); else { s.err = 'No puc carregar la cançó. Comprova la connexió.'; drawSolo(); } return;
   }
-  s.url = url; s.err = ''; preCover(d); au.dataset.url = au.src = url; au.loop = true; s.end = Math.min(s.limit, Date.now() + SOLO.secs * 1000); // el temps comença quan la cançó és a punt
+  s.url = url; s.err = ''; preCover(d); au.dataset.url = au.src = url; au.loop = true; // el temps comença quan la cançó sona
   au.play().then(() => { audioOk = true; }, () => {}).then(() => { if (S === s) drawSolo(); }); drawSolo();
 }
 async function soloDo(what, b) {
@@ -2065,11 +2078,14 @@ function drawSolo() {
 }
 function tickSolo() {
   if (!S || !S.g || S.g.ph !== 'guess') return;
+  if (!S.end && S.url && S.limit - Date.now() < SOLO.secs * 1000) S.end = S.limit; // espera la cançó tant com deixa el marge
   const left = S.end ? Math.max(0, S.end - Date.now()) : SOLO.secs * 1000; $('sBar').style.transform = `scaleX(${left / (SOLO.secs * 1000)})`; $('sTimer').classList.toggle('hot', left < 6000); ticTac(left); $('sSecs').textContent = Math.ceil(left / 1000) + ' s';
   if (S.end && !left && !S.busy && !(S.retry > Date.now())) soloDo('juga', { s: S.sel }); // si ja havia tocat un lloc, val encara que no hagi confirmat
 }
 setInterval(tickSolo, 250);
 for (const e of ['play', 'pause']) au.addEventListener(e, () => { if (S) drawSolo(); });
+function soloClock() { if (S && S.g && S.g.ph === 'guess' && S.url && au.dataset.url === S.url && !S.end) S.end = Math.min(S.limit, Date.now() + SOLO.secs * 1000); }
+au.addEventListener('playing', soloClock);
 $('sMain').onclick = () => {
   if (!S || S.busy) return; const g = S.g;
   if (g.ph === 'guess') { if (!S.url) { S.err = ''; loadSolo(); } else if (S.sel != null) soloDo('juga', { s: S.sel }); }
@@ -2298,10 +2314,12 @@ function paintRankList() {
 $('sRank').onclick = $('sEndR').onclick = openRank;
 $('kShut').onclick = () => { $('rank').hidden = true; }; $('rank').onclick = e => { if (e.target === $('rank')) $('kShut').click(); };
 
+let holdTry = 0;
 function tick() {
   if (Date.now() - lastTick > 6000) onWake(); lastTick = Date.now();
   if (!G || (G.phase !== 'guess' && G.phase !== 'steal')) return;
-  const left = Math.max(0, G.endsAt - hostNow()), f = Math.min(1, left / (phaseSecs() * 1000));
+  if (G.hold && Date.now() - holdTry > 1000) { holdTry = Date.now(); if (hasSong() && au.paused && !muted) { if (au.error) au.load(); tryPlay(); } sndOk(); }
+  const left = G.hold ? phaseSecs() * 1000 : Math.max(0, G.endsAt - hostNow()), f = Math.min(1, left / (phaseSecs() * 1000));
   $('tbar').style.transform = `scaleX(${f})`; $('timer').classList.toggle('hot', left < 6000); ticTac(left);
   const n = Math.min(phaseSecs(), Math.ceil(left / 1000)); $('secs').textContent = n > 60 ? Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0') : n + ' s';
 }
